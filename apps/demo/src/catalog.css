@@ -140,6 +140,10 @@
   max-width: 420px;
   min-width: 0;
 }
+.example-sheet-actions {
+  display: grid;
+  gap: 8px;
+}
 .example-note {
   color: var(--zx-muted);
   font: 400 14px/24px var(--zx-font);

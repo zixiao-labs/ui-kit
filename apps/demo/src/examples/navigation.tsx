@@ -349,7 +349,7 @@ function SheetExample() {
         description="仅团队成员可以访问项目内容。"
       >
         {({ close }) => (
-          <div className="example-stack">
+          <div className="example-sheet-actions">
             <Button
               onClick={() => {
                 setSelection('分享对象：林舒')
@@ -358,7 +358,7 @@ function SheetExample() {
             >
               选择林舒
             </Button>
-            <Button variant="outline" onClick={close}>
+            <Button variant="ghost" onClick={close}>
               暂不分享
             </Button>
           </div>
