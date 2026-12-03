@@ -1,20 +1,38 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Copy, Plus } from '@gravity-ui/icons'
-import { Button, Card, Select, Surface } from '@zixiao-labs/ui-kits-react'
+import { Button, Card, Popover, Select, Slider, Surface, Tabs } from '@zixiao-labs/ui-kits-react'
 import type { SurfaceEffects } from '@zixiao-labs/ui-kits-react'
 import { PatternBackground } from '@zixiao-labs/ui-kits-react/patterns'
 import type { BackgroundPattern } from '@zixiao-labs/ui-kits-react/patterns'
-import { LiquidGlassSurface } from '@zixiao-labs/ui-kits-react/liquid-glass'
 import '@zixiao-labs/ui-kits-react/patterns.css'
-import '@zixiao-labs/ui-kits-react/liquid-glass.css'
 import { getThemePreview, useTheme } from '../theme'
 
 const options = [
   { id: 'shadow', label: 'GPU 阴影', detail: '柔和投影 · 不支持时保留 CSS 阴影' },
   { id: 'tilt', label: '指针倾斜', detail: '轻微转动与反光 · 仅精细指针' },
   { id: 'backlight', label: '深色背光', detail: '暖色檐线与底部漫反射 · 仅深色点亮' },
-  { id: 'glass', label: '液态玻璃', detail: '边缘折射 · 中央文字保持清晰' },
+  { id: 'glass', label: '液态玻璃', detail: 'Glisse 边缘折射 · 跟随样本主题色' },
 ] as const
+
+const defaultGlassTransparency = 0.3 // The default tint fills 70% of the material.
+const defaultGlassBlur = 1.5
+
+const glassTabs = [
+  { id: 'summary', label: '概览', content: '品牌识别与数字体验' },
+  {
+    id: 'review',
+    label: '评审',
+    content: (
+      <Popover
+        trigger={<Button variant="outline">评审详情</Button>}
+        title="下一轮评审"
+        effects={{ glass: true }}
+      >
+        <p>周五 14:30 · 北岸设计</p>
+      </Popover>
+    ),
+  },
+]
 
 function indentCode(code: string) {
   return code
@@ -28,7 +46,8 @@ export function EffectPlayground({ component }: { component: 'Button' | 'Card' |
   const [effects, setEffects] = useState<SurfaceEffects>({})
   const [mode, setMode] = useState('auto')
   const [pattern, setPattern] = useState<BackgroundPattern | undefined>()
-  const [glassEngine, setGlassEngine] = useState('builtin')
+  const [glassTransparency, setGlassTransparency] = useState(defaultGlassTransparency)
+  const [glassBlur, setGlassBlur] = useState(defaultGlassBlur)
   const [count, setCount] = useState(0)
   const [disabled, setDisabled] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -39,28 +58,39 @@ export function EffectPlayground({ component }: { component: 'Button' | 'Card' |
     settings.preview === 'inherit' || settings.preview === settings.style
       ? themePreview.tokens
       : undefined
-  const reactGlass = effects.glass && glassEngine === 'react'
+  const glassTokens = effects.glass
+    ? {
+        '--zx-effect-glass-tint': `${Math.round((1 - glassTransparency) * 100)}%`,
+        '--zx-effect-glass-blur': `${glassBlur}px`,
+      }
+    : undefined
+  const themeExpression = previewStyle ? themePreview.expression : undefined
+  const styleExpression = glassTokens
+    ? `{ ${themeExpression ? `...(${themeExpression}), ` : ''}${Object.entries(glassTokens)
+        .map(([key, value]) => `'${key}': '${value}'`)
+        .join(', ')} } as CSSProperties`
+    : themeExpression
+  const styleImports = new Set([
+    previewStyle ? themePreview.import : '',
+    glassTokens ? "\nimport type { CSSProperties } from 'react'" : '',
+  ])
   const entries = Object.entries(effects).filter(
-    ([key, value]) =>
-      value && (component !== 'Button' || key !== 'tilt') && (!reactGlass || key !== 'glass'),
+    ([key, value]) => value && (component !== 'Button' || key !== 'tilt'),
   )
   const selected = Object.fromEntries(entries) as SurfaceEffects
   const props = entries.length
     ? ` effects={{ ${entries.map(([key, value]) => `${key}: ${typeof value === 'string' ? `'${value}'` : value}`).join(', ')} }}`
     : ''
-  const sampleCode = `<${component}${reactGlass ? (component === 'Button' ? ' style={{ background: "transparent", color: "var(--zx-text)", borderColor: "transparent" }}' : ' style={{ background: "transparent", border: 0, padding: 0 }}') : ''}${component === 'Button' ? ' variant="outline"' : ''}${props}${component === 'Button' ? `${disabled ? ' disabled' : ''}${loading ? ' loading' : ''}` : ''}>
+  const sampleCode = `<${component}${component === 'Button' ? ' variant="outline"' : ''}${props}${component === 'Button' ? `${disabled ? ' disabled' : ''}${loading ? ' loading' : ''}` : ''}>
   ${component === 'Button' ? '添加素材' : '<h3>北岸设计</h3>\n  <p>品牌识别与数字体验 · 周五评审</p>\n  <Button variant="tonal">添加素材</Button>'}
 </${component}>`
-  const glassCode = reactGlass
-    ? `<LiquidGlassSurface${component === 'Button' ? ' cornerRadius={28} style={{ padding: 0 }}' : ''}>\n${indentCode(sampleCode)}\n</LiquidGlassSurface>`
-    : sampleCode
   const contentCode = pattern
-    ? `<PatternBackground pattern="${pattern}" style={{ padding: 32 }}>\n${indentCode(glassCode)}\n</PatternBackground>`
-    : glassCode
-  const example = `import { ${component}${component === 'Button' ? '' : ', Button'} } from '@zixiao-labs/ui-kits-react'${pattern ? "\nimport { PatternBackground } from '@zixiao-labs/ui-kits-react/patterns'\nimport '@zixiao-labs/ui-kits-react/patterns.css'" : ''}${reactGlass ? "\nimport { LiquidGlassSurface } from '@zixiao-labs/ui-kits-react/liquid-glass'\nimport '@zixiao-labs/ui-kits-react/liquid-glass.css'" : ''}
-import '@zixiao-labs/ui-kits-react/styles.css'${previewStyle ? themePreview.import : ''}
+    ? `<PatternBackground pattern="${pattern}" style={{ padding: 32 }}>\n${indentCode(sampleCode)}\n</PatternBackground>`
+    : sampleCode
+  const example = `import { ${component}${component === 'Button' ? '' : ', Button'} } from '@zixiao-labs/ui-kits-react'${pattern ? "\nimport { PatternBackground } from '@zixiao-labs/ui-kits-react/patterns'\nimport '@zixiao-labs/ui-kits-react/patterns.css'" : ''}
+import '@zixiao-labs/ui-kits-react/styles.css'${[...styleImports].join('')}
 
-<div data-zx-style="${sampleStyle.id}" data-zx-color-mode="${isDark ? 'dark' : 'light'}"${previewStyle ? `\n  style={${themePreview.expression}}` : ''}>
+<div data-zx-style="${sampleStyle.id}" data-zx-color-mode="${isDark ? 'dark' : 'light'}"${styleExpression ? `\n  style={${styleExpression}}` : ''}>
 ${indentCode(contentCode)}
 </div>`
 
@@ -87,11 +117,6 @@ ${indentCode(contentCode)}
       loading={loading}
       onClick={() => setCount((value) => value + 1)}
       data-testid={component === 'Button' ? 'effect-sample' : undefined}
-      style={
-        reactGlass && component === 'Button'
-          ? { background: 'transparent', color: 'var(--zx-text)', borderColor: 'transparent' }
-          : undefined
-      }
     >
       <Plus aria-hidden="true" />
       添加素材
@@ -102,12 +127,7 @@ ${indentCode(contentCode)}
     component === 'Button' ? (
       action
     ) : (
-      <Container
-        effects={selected}
-        className="effects-sample"
-        data-testid="effect-sample"
-        style={reactGlass ? { background: 'transparent', border: 0, padding: 0 } : undefined}
-      >
+      <Container effects={selected} className="effects-sample" data-testid="effect-sample">
         <span className="effects-project-type">项目档案 · 北岸</span>
         <h3>北岸设计</h3>
         <p>
@@ -143,23 +163,28 @@ ${indentCode(contentCode)}
               </label>
             ))}
           {effects.glass && (
-            <>
-              <Select
-                className="effects-mode style-select"
-                label="玻璃实现"
-                value={glassEngine}
-                onChange={(value) => {
-                  if (value) setGlassEngine(value)
-                }}
-                items={[
-                  { id: 'builtin', label: '内置轻量折射' },
-                  { id: 'react', label: 'Liquid Glass React' },
-                ]}
+            <div className="effects-glass-controls">
+              <Slider
+                className="effects-opacity"
+                label="玻璃透明度"
+                value={glassTransparency}
+                onChange={setGlassTransparency}
+                minValue={0}
+                maxValue={1}
+                step={0.05}
+                formatOptions={{ style: 'percent' }}
+                description="只调节着色层；数值越高，背景越明显。"
               />
-              <p className="effects-hint">
-                React 库按需加载为外层材质，内部仍用原生按钮；Safari / Firefox 的折射效果有限
-              </p>
-            </>
+              <Slider
+                label="玻璃磨砂（px）"
+                value={glassBlur}
+                onChange={setGlassBlur}
+                minValue={0}
+                maxValue={16}
+                step={0.5}
+                description="只模糊背景；设为 0 仍保留折射。"
+              />
+            </div>
           )}
           <Select
             className="effects-mode style-select"
@@ -214,7 +239,8 @@ ${indentCode(contentCode)}
             onClick={() => {
               setEffects({})
               setPattern(undefined)
-              setGlassEngine('builtin')
+              setGlassTransparency(defaultGlassTransparency)
+              setGlassBlur(defaultGlassBlur)
               setDisabled(false)
               setLoading(false)
               setCopyResult(null)
@@ -226,9 +252,12 @@ ${indentCode(contentCode)}
         <PatternBackground
           className="effects-stage"
           pattern={pattern}
+          data-glass-preview={effects.glass || undefined}
           data-zx-style={sampleStyle.id}
           data-zx-color-mode={isDark ? 'dark' : 'light'}
-          style={previewStyle}
+          style={
+            glassTokens ? ({ ...previewStyle, ...glassTokens } as CSSProperties) : previewStyle
+          }
         >
           {!pattern && (
             <svg className="effects-drawing" viewBox="0 0 600 360" fill="none" aria-hidden="true">
@@ -236,20 +265,19 @@ ${indentCode(contentCode)}
               <path d="M92 280V208H132V280M184 280V208H224V280M352 280V176H396V280M452 280V176H504V280" />
             </svg>
           )}
-          {reactGlass ? (
-            <LiquidGlassSurface
-              className={component === 'Button' ? 'effects-glass-action' : 'effects-glass-sample'}
-              cornerRadius={component === 'Button' ? 28 : 16}
-              style={component === 'Button' ? { padding: 0 } : undefined}
-            >
-              {sample}
-            </LiquidGlassSurface>
-          ) : (
-            sample
-          )}
+          {sample}
           <output className="effects-result" aria-live="polite">
             已添加 {count} 份素材
           </output>
+          {effects.glass && component !== 'Button' && (
+            <Tabs
+              className="effects-glass-tabs"
+              label="玻璃标签页"
+              variant="tonal"
+              items={glassTabs}
+              effects={{ glass: true }}
+            />
+          )}
         </PatternBackground>
       </div>
       <div className="code-panel">

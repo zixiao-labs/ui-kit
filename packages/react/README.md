@@ -112,7 +112,9 @@ import '@zixiao-labs/ui-kits-react/patterns.css'
 
 `hui` / `yunlei` / `lei` 分别为从参考图片实际矢量描摹的回纹、云雷纹、雷纹；云雷纹保留完整纹带，回纹和雷纹连续平铺。不传 `pattern` 则不生成 SVG。用 `--zx-pattern-color` 和 `--zx-pattern-opacity` 调整颜色与强度（默认 0.12）。装饰不截获输入，不自动应用于主题。
 
-第三方液态玻璃需由应用安装 `liquid-glass-react@^1.1.1`（optional peer），与普通组件分离：
+组件的 `effects={{ glass: true }}` 使用同一套 [Glisse](https://github.com/0kzh/glisse) 材质，无需安装额外依赖。支持 `Button`、`Card`、`Surface`、`Toolbar`、`Tabs` 的标签栏，以及 `Modal` / `AlertDialog` / `Drawer` / `Sheet`、`Popover`、`Dropdown`、`Tooltip`、`Select` 和 `ComboBox` 的浮层。玻璃默认读取 `--zx-accent` 和 `--zx-surface-raised`；可用 `--zx-effect-glass-color`、`--zx-effect-glass-tint` 调整着色。`--zx-effect-glass-blur` 单独控制背景模糊，默认 `1.5px`，`0px` 关闭磨砂但保留折射。
+
+自定义容器可使用独立入口：
 
 ```tsx
 import { LiquidGlassSurface } from '@zixiao-labs/ui-kits-react/liquid-glass'
@@ -123,16 +125,16 @@ import '@zixiao-labs/ui-kits-react/liquid-glass.css'
 </LiquidGlassSurface>
 ```
 
-适配器只在客户端挂载后动态加载该库，SSR / 首次 hydration / 加载失败保留实色表面与原生操作。只折射背景，内容不随载入或尺寸更新重新挂载；关闭弹性、鼠标跟踪与彩色像差。Safari / Firefox 的边缘折射有限，不承诺与 Chromium 等效。
+Glisse 只在启用后初始化。SSR、加载失败、强制颜色或要求降低透明度 / 增强对比度时保留实色表面。只折射背景，不重挂载内容。Chromium 可折射实时页面；Safari / Firefox 对未标记的背景保留磨砂与亮边。可对同源或允许 CORS 的背景图、视频等元素使用 `data-glisse-backdrop=""`，让 Glisse 尝试渲染该背景；用 `data-glisse-refraction="off"` 只保留磨砂。
 
 ## Tree-shaking
 
 - 用 ESM 命名导入；不要把整个组件命名空间做成动态注册表。
-- `/theme`、`/patterns`、`/liquid-glass` 独立于根入口；不用时不导入，普通项目无需安装第三方玻璃库。
+- `/theme`、`/patterns`、`/liquid-glass` 独立于根入口；组件与独立玻璃容器共用按需加载的 Glisse 引擎。
 - 只加载 `base.css` + 一种主题，避免同时加载全量 `styles.css`。
-- 普通 Button 可进一步只加载 `/css/foundation.css` + 主题；启用 effects 再加载 `/css/effects.css`，组件过渡需要 `/css/motion.css`。其他组件族源样式也从 `/css/*.css` 导出，复杂组合建议使用基础全量层。
+- 普通 Button 可进一步只加载 `/css/foundation.css` + 主题；玻璃加载 `/css/glass.css`，阴影、倾斜与背光加载 `/css/effects.css`，组件过渡需要 `/css/motion.css`。其他组件族源样式也从 `/css/*.css` 导出，复杂组合建议使用基础全量层。
 - CSS 显式导入是副作用，不会因组件未使用自动裁剪；保留包的 `sideEffects: ["**/*.css"]`。
-- 内置 effects 仍由组件共享实现引用，省略 props 不保证打包器移除 GPU 后端的动态 chunk；动态分包节省首屏下载，不保证减小所有输出的总和。
+- 省略 `effects` 不保证打包器移除 Glisse 或 GPU 后端的动态 chunk；动态分包节省首屏下载，不保证减小所有输出的总和。
 - Nasti 2.9–2.10 / Vite 8 在 `build.rolldownOptions` 配置 `treeshake: true`；Vite 5–7 对应 `build.rollupOptions`。保持生产压缩开启，不以开发预打包大小判断结果。
 
 workspace 的 `docs/tree-shaking.md` 包含完整 Nasti / Vite 配置、延迟加载示例与生产验证步骤。

@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -10,6 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { mergeRefs } from 'react-aria'
 import {
   Breadcrumb as AriaBreadcrumb,
   Breadcrumbs as AriaBreadcrumbs,
@@ -60,6 +62,8 @@ import {
   type ToastRegionProps,
 } from 'react-aria-components'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Xmark } from '@gravity-ui/icons'
+import { useGlass } from './glass'
+import type { GlassEffects } from './glass'
 
 const classes = (...values: (string | undefined)[]) => values.filter(Boolean).join(' ')
 
@@ -148,13 +152,30 @@ function themedStyle<T>(theme: ThemeSnapshot, style?: StyleOrFunction<T>): Style
 }
 
 /** RAC Popover with the nearest ThemeScope applied directly to its portal root. */
-export function ThemePopover(props: ComponentProps<typeof AriaPopover>) {
+export function ThemePopover({
+  effects,
+  ref,
+  ...props
+}: ComponentProps<typeof AriaPopover> & { effects?: GlassEffects }) {
   const theme = useContext(ThemeContext)
+  const {
+    props: { ref: glassRef, ...glass },
+  } = useGlass<HTMLDivElement>(effects?.glass)
+  // oxlint-disable-next-line react/refs -- mergeRefs creates a callback; it doesn't read a ref during render.
+  const mergedRef = useMemo(() => mergeRefs(ref, glassRef), [ref, glassRef])
   // Select/ComboBox discover items by walking this subtree during SSR too.
   // Keep that collection-only bootstrap separate from the live instance: reusing
   // it would switch isOpen from controlled false to the caller's uncontrolled state.
-  if (!theme) return <AriaPopover key="awaiting-theme" {...props} isOpen={false} />
-  return <AriaPopover {...props} {...theme.attributes} style={themedStyle(theme, props.style)} />
+  if (!theme) return <AriaPopover key="awaiting-theme" {...props} ref={ref} isOpen={false} />
+  return (
+    <AriaPopover
+      {...props}
+      {...theme.attributes}
+      {...glass}
+      ref={effects?.glass ? mergedRef : ref}
+      style={themedStyle(theme, props.style)}
+    />
+  )
 }
 
 function ThemeModalOverlay(props: ComponentProps<typeof ModalOverlay>) {
@@ -163,10 +184,21 @@ function ThemeModalOverlay(props: ComponentProps<typeof ModalOverlay>) {
   return <ModalOverlay {...props} {...theme.attributes} style={themedStyle(theme, props.style)} />
 }
 
-function ThemeTooltip(props: ComponentProps<typeof AriaTooltip>) {
+function ThemeTooltip({
+  effects,
+  ...props
+}: ComponentProps<typeof AriaTooltip> & { effects?: GlassEffects }) {
   const theme = useContext(ThemeContext)
+  const { props: glass } = useGlass<HTMLDivElement>(effects?.glass)
   if (!theme) return null
-  return <AriaTooltip {...props} {...theme.attributes} style={themedStyle(theme, props.style)} />
+  return (
+    <AriaTooltip
+      {...props}
+      {...theme.attributes}
+      {...glass}
+      style={themedStyle(theme, props.style)}
+    />
+  )
 }
 
 function ThemeToastRegion(props: ToastRegionProps<ToastMessage>) {
@@ -260,12 +292,22 @@ export interface TabsProps extends Omit<AriaTabsProps, 'children' | 'className'>
   label: string
   variant?: 'underline' | 'tonal'
   className?: string
+  /** Material for the tab list, not the content panels. */
+  effects?: GlassEffects
 }
 
-export function Tabs({ items, label, variant = 'underline', className, ...props }: TabsProps) {
+export function Tabs({
+  items,
+  label,
+  variant = 'underline',
+  className,
+  effects,
+  ...props
+}: TabsProps) {
+  const { props: glass } = useGlass<HTMLDivElement>(effects?.glass)
   return (
     <AriaTabs {...props} className={classes('zx-tabs', className)} data-variant={variant}>
-      <TabList aria-label={label} className="zx-tabs__list" items={items}>
+      <TabList {...glass} aria-label={label} className="zx-tabs__list" items={items}>
         {(item) => (
           <Tab id={item.id} isDisabled={item.disabled} className="zx-tabs__tab">
             <SelectionIndicator className="zx-tabs__indicator" />
@@ -417,6 +459,7 @@ export interface DropdownProps extends OpenStateProps {
   label: string
   onAction?: (key: Key) => void
   placement?: Placement
+  effects?: GlassEffects
 }
 
 export function Dropdown({
@@ -425,13 +468,14 @@ export function Dropdown({
   label,
   onAction,
   placement = 'bottom start',
+  effects,
   ...state
 }: DropdownProps) {
   return (
     <ThemeScope>
       <MenuTrigger {...state}>
         <OverlayTrigger>{trigger}</OverlayTrigger>
-        <ThemePopover className="zx-popover zx-dropdown" placement={placement}>
+        <ThemePopover className="zx-popover zx-dropdown" placement={placement} effects={effects}>
           <Menu aria-label={label} className="zx-menu" items={items} onAction={onAction}>
             {(item) => (
               <MenuItem
@@ -550,6 +594,8 @@ export interface ModalProps extends OpenStateProps {
   closeLabel?: string
   isDismissable?: boolean
   className?: string
+  /** Material for the dialog surface, not the trigger or scrim. */
+  effects?: GlassEffects
 }
 
 interface DialogSurfaceProps extends ModalProps {
@@ -567,12 +613,14 @@ function DialogSurface({
   closeLabel = '关闭',
   isDismissable = true,
   className,
+  effects,
   surface = 'modal',
   role = 'dialog',
   hideClose = false,
   isKeyboardDismissDisabled,
   ...state
 }: DialogSurfaceProps) {
+  const { props: glass } = useGlass<HTMLDivElement>(effects?.glass)
   return (
     <ThemeScope>
       <DialogTrigger {...state}>
@@ -583,7 +631,7 @@ function DialogSurface({
           isDismissable={isDismissable}
           isKeyboardDismissDisabled={isKeyboardDismissDisabled}
         >
-          <AriaModal className={classes('zx-modal', className)} data-surface={surface}>
+          <AriaModal {...glass} className={classes('zx-modal', className)} data-surface={surface}>
             <Dialog role={role} className="zx-dialog">
               {({ close }) => (
                 <>
@@ -729,13 +777,18 @@ export function Popover({
   closeLabel = '关闭',
   className,
   placement = 'bottom start',
+  effects,
   ...state
 }: PopoverProps) {
   return (
     <ThemeScope>
       <DialogTrigger {...state}>
         <OverlayTrigger>{trigger}</OverlayTrigger>
-        <ThemePopover placement={placement} className={classes('zx-popover', className)}>
+        <ThemePopover
+          placement={placement}
+          className={classes('zx-popover', className)}
+          effects={effects}
+        >
           <Dialog className="zx-dialog zx-dialog--popover">
             {({ close }) => (
               <>
@@ -770,6 +823,7 @@ export interface TooltipProps extends OpenStateProps {
   placement?: Placement
   delay?: number
   isDisabled?: boolean
+  effects?: GlassEffects
 }
 
 /** Supplementary, non-interactive text only; use Popover for interactive content. */
@@ -778,13 +832,14 @@ export function Tooltip({
   children,
   placement = 'top',
   delay = 400,
+  effects,
   ...state
 }: TooltipProps) {
   return (
     <ThemeScope>
       <TooltipTrigger {...state} delay={delay}>
         <OverlayTrigger>{trigger}</OverlayTrigger>
-        <ThemeTooltip className="zx-tooltip" placement={placement}>
+        <ThemeTooltip className="zx-tooltip" placement={placement} effects={effects}>
           {children}
         </ThemeTooltip>
       </TooltipTrigger>

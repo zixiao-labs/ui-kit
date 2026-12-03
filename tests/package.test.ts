@@ -129,7 +129,10 @@ test('packs a source-free library with working public exports and a pnpm-approve
         `${join('dist', entry ? entry.slice(1) : 'index')}.js`,
       )
     }
-    expect(packedManifest.peerDependenciesMeta['liquid-glass-react'].optional).toBe(true)
+    expect(packedManifest.peerDependencies).not.toHaveProperty('liquid-glass-react')
+    expect(readFileSync(join(packed, 'dist/LICENSE.glisse'), 'utf8')).toContain(
+      'Copyright (c) 2026 Kelvin Zhang',
+    )
 
     for (const path of [
       'base.css',
@@ -160,6 +163,7 @@ test('packs a source-free library with working public exports and a pnpm-approve
       'foundation',
       'display',
       'effects',
+      'glass',
       'forms',
       'motion',
       'navigation',
@@ -258,10 +262,11 @@ test('packs a source-free library with working public exports and a pnpm-approve
     expect(result.primary).toBe('#8b5cf6')
     expect(result.css).toContain('[data-zx-theme="custom"]')
     expect(result.optionalHtml).toContain('data-zx-pattern="yunlei"')
-    expect(result.optionalHtml).toContain('data-zx-liquid-glass="loading"')
+    expect(result.optionalHtml).toContain('data-zx-glass="true"')
+    expect(result.optionalHtml).not.toContain('data-zx-glass-renderer')
 
-    // Exercise real dead-export elimination on the packed entry points, without
-    // installing the optional peer. Runtime dependencies remain external here;
+    // Exercise real dead-export elimination on the packed entry points.
+    // Runtime dependencies remain external here;
     // this is an isolation regression, not a complete app-size benchmark.
     const fromBuilder = createRequire(fromLibrary.resolve('tsdown'))
     const { rolldown } = await import(pathToFileURL(fromBuilder.resolve('rolldown')).href)
@@ -293,6 +298,11 @@ test('packs a source-free library with working public exports and a pnpm-approve
       })
       try {
         const { output } = await bundle.generate({ format: 'esm', minify: true })
+        const optics = output.find(
+          (chunk: { type: string; code?: string }) =>
+            chunk.type === 'chunk' && chunk.code?.includes('zx-glisse-backdrop-'),
+        )
+        expect(optics).toMatchObject({ isDynamicEntry: true, isEntry: false })
         const code = output
           .map((chunk: { type: string; code?: string }) => chunk.code ?? '')
           .join('\n')

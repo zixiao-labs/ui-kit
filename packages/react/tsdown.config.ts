@@ -18,7 +18,15 @@ export default defineConfig({
   copy: [
     { from: ['src/base.css', 'src/styles.css'], to: 'dist' },
     { from: 'src/*.css', to: 'dist/css' },
-    { from: 'src/optional/*.css', to: 'dist' },
+    {
+      from: [
+        'src/optional/patterns.css',
+        'src/optional/liquid-glass.css',
+        'src/optional/tailwind.css',
+      ],
+      to: 'dist',
+    },
     { from: 'src/themes/*.css', to: 'dist/themes' },
+    { from: 'src/vendor/glisse/LICENSE', to: 'dist', rename: 'LICENSE.glisse' },
   ],
 })

@@ -155,6 +155,8 @@
   border: 0;
   border-radius: var(--zx-radius-md);
   padding: 4px;
+}
+.zx-tabs[data-variant='tonal'] .zx-tabs__list:not(:where([data-zx-glass])) {
   background: var(--zx-surface-subtle);
 }
 

@@ -63,7 +63,10 @@
   --zx-effect-shadow-opacity: 0.18;
   --zx-effect-backlight-opacity: 0;
   --zx-effect-backlight-color: #edb777;
+  --zx-effect-glass-color: initial;
+  --zx-effect-glass-shine: 0.3;
   --zx-effect-glass-tint: 70%;
+  --zx-effect-glass-blur: 1.5px;
 }
 
 [data-zx-color-mode='dark'] {
@@ -82,6 +85,7 @@
   --zx-on-error-container: #ffdad6;
   --zx-effect-shadow-opacity: 0.38;
   --zx-effect-backlight-opacity: 0.85;
+  --zx-effect-glass-shine: 0.16;
 }
 
 .zx-button {
@@ -142,16 +146,18 @@
 }
 
 .zx-button:not(:disabled):hover {
-  background: var(--zx-accent-hover);
   transform: var(--zx-button-hover-transform);
 }
+.zx-button:not(:disabled):hover:not(:where([data-zx-glass])) {
+  background: var(--zx-accent-hover);
+}
 
-.zx-button[data-variant='outline']:not(:disabled):hover,
-.zx-button[data-variant='ghost']:not(:disabled):hover {
+.zx-button[data-variant='outline']:not(:disabled):hover:not(:where([data-zx-glass])),
+.zx-button[data-variant='ghost']:not(:disabled):hover:not(:where([data-zx-glass])) {
   background: var(--zx-surface-subtle);
 }
 
-.zx-button[data-variant='tonal']:not(:disabled):hover {
+.zx-button[data-variant='tonal']:not(:disabled):hover:not(:where([data-zx-glass])) {
   background: color-mix(in srgb, var(--zx-tonal), var(--zx-on-tonal) 8%);
 }
 
@@ -587,8 +593,7 @@
   --zx-effect-pointer-y: 50%;
 }
 
-[data-zx-effects]
-  > :is(.zx-effect-shadow, .zx-effect-glass, .zx-effect-backlight, .zx-effect-sheen) {
+[data-zx-effects] > :is(.zx-effect-shadow, .zx-effect-backlight, .zx-effect-sheen) {
   position: absolute;
   pointer-events: none;
   user-select: none;
@@ -639,46 +644,6 @@
     inset 0 -8px 16px -14px var(--zx-effect-backlight-color);
 }
 
-[data-zx-effects][data-zx-glass] {
-  color: var(--zx-text);
-  background: transparent;
-  border-color: color-mix(in srgb, var(--zx-border) 72%, transparent);
-}
-[data-zx-effects] > .zx-effect-glass {
-  z-index: -1;
-  inset: 0;
-  overflow: hidden;
-  background: var(--zx-surface-raised);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 50%),
-    inset 0 -1px 0 rgb(255 255 255 / 12%);
-}
-.zx-effect-glass-warp {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.zx-effect-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-@supports (backdrop-filter: blur(1px)) {
-  [data-zx-effects] > .zx-effect-glass {
-    background: transparent;
-  }
-  .zx-effect-glass-warp {
-    background: color-mix(
-      in srgb,
-      var(--zx-surface-raised) var(--zx-effect-glass-tint),
-      transparent
-    );
-    backdrop-filter: blur(8px) saturate(1.25);
-  }
-}
-.zx-button[data-zx-glass]:not(:disabled):hover {
-  background: color-mix(in srgb, var(--zx-text) 6%, transparent);
-}
 .zx-button[data-zx-effects]:disabled {
   box-shadow: none;
 }
@@ -700,13 +665,7 @@
     box-shadow: none;
     transform: none;
   }
-  [data-zx-effects][data-zx-glass] {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid CanvasText;
-  }
-  [data-zx-effects]
-    > :is(.zx-effect-shadow, .zx-effect-glass, .zx-effect-backlight, .zx-effect-sheen) {
+  [data-zx-effects] > :is(.zx-effect-shadow, .zx-effect-backlight, .zx-effect-sheen) {
     display: none;
   }
 }
@@ -1356,6 +1315,105 @@
   }
 }
 
+/* UI Kit's scoped material for Glisse. Only the backdrop is filtered. */
+:where([data-zx-glass]) {
+  position: relative;
+  --_zx-glass-surface: var(--zx-surface-raised, Canvas);
+  --_zx-glass-base: var(--_zx-glass-surface);
+  --_zx-glass-fill: var(--_zx-glass-base);
+  --_zx-glass-rim: none;
+  --_zx-glass-ink: var(--zx-text, CanvasText);
+  --_zx-glass-border: var(--zx-border, GrayText);
+  --lg-edge: var(--_zx-glass-border);
+  --lg-rim-shine: var(--zx-effect-glass-shine, 0.3);
+  --lg-rim: initial;
+  --lg-filter: initial;
+  --lg-blur: var(--zx-effect-glass-blur, 1.5px);
+  --lg-saturate: 1.5;
+  --lg-finish: saturate(var(--lg-saturate));
+}
+
+[data-zx-glass][data-zx-glass] {
+  background: var(--_zx-glass-fill) var(--_zx-glass-rim) 0 0 / 100% 100%;
+  color: var(--_zx-glass-ink);
+  border-color: var(--_zx-glass-border);
+}
+
+[data-zx-glass][data-zx-glass-renderer='glisse'] {
+  --_zx-glass-base: color-mix(
+    in srgb,
+    var(--_zx-glass-surface),
+    var(--zx-effect-glass-color, var(--zx-accent, Canvas)) 12%
+  );
+  --_zx-glass-fill: color-mix(
+    in srgb,
+    var(--_zx-glass-base) var(--zx-effect-glass-tint, 70%),
+    transparent
+  );
+  --_zx-glass-rim: var(--lg-rim, none);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, var(--lg-finish));
+}
+
+/* Nested glass sits on the parent material. Marked media can instead be
+   drawn by Glisse, in which case the canvas already has the backdrop/tint. */
+[data-zx-glass][data-zx-glass-renderer='glisse']:is([data-within], [data-drawn='whole']) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-zx-glass][data-drawn] {
+  isolation: isolate;
+}
+
+[data-zx-glass] > .lg-drawn {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-zx-glass] > .lg-drawn > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-zx-glass] > .lg-drawn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--_zx-glass-rim, none) 0 0 / 100% 100%;
+}
+
+.zx-button[data-zx-glass][data-zx-glass-renderer='glisse']:not(:disabled):hover {
+  --_zx-glass-surface: color-mix(in srgb, var(--zx-surface-raised), var(--zx-text) 8%);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  [data-zx-glass][data-zx-glass] {
+    --_zx-glass-fill: var(--zx-surface-raised, Canvas);
+    --_zx-glass-rim: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-zx-glass] > .lg-drawn {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-zx-glass][data-zx-glass] {
+    --_zx-glass-fill: Canvas;
+    --_zx-glass-ink: CanvasText;
+    --_zx-glass-border: CanvasText;
+  }
+}
+
 /* Shared feedback and RAC-owned overlay lifecycles, independent of any skin. */
 :is(
   .zx-disclosure__trigger,
@@ -1798,6 +1856,8 @@
   border: 0;
   border-radius: var(--zx-radius-md);
   padding: 4px;
+}
+.zx-tabs[data-variant='tonal'] .zx-tabs__list:not(:where([data-zx-glass])) {
   background: var(--zx-surface-subtle);
 }
 

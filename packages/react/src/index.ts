@@ -1,6 +1,7 @@
 export { Button } from './button'
 export type { ButtonProps, ButtonSize, ButtonVariant } from './button'
 export type { SurfaceEffects, ButtonEffects } from './effects'
+export type { GlassEffects } from './glass'
 export {
   Alert,
   Avatar,

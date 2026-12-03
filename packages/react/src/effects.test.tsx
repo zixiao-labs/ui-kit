@@ -1,6 +1,6 @@
 import { expect, test } from '@lightning-js/lightning'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Button, Card, Surface } from './index'
+import { Button, Card, Surface, Tabs, Toolbar } from './index'
 
 test('effects are entirely opt-in, including an empty or false configuration', () => {
   for (const element of [
@@ -49,21 +49,29 @@ test('composes effects without replacing variants, native semantics or consumer 
   ])
     expect(html).toContain(attribute)
   expect(html).toContain('保存素材')
-  expect(html).toContain('feDisplacementMap')
+  expect(html).not.toContain('feDisplacementMap')
+  expect(html).not.toContain('data-zx-glass-renderer')
   expect(html).not.toContain('tabindex')
   expect(html).not.toContain('role="button"')
   expect(html).not.toContain(' effects=')
 })
 
-test('glass instances have unique SSR-stable filter references', () => {
+test('toolbar and tab list opt in without client filters or replacing their accessible roles', () => {
   const html = renderToStaticMarkup(
     <>
-      <Card effects={{ glass: true }} />
-      <Button effects={{ glass: true }}>添加</Button>
+      <Toolbar effects={{ glass: true }} aria-label="工具">
+        <Button>添加</Button>
+      </Toolbar>
+      <Tabs
+        effects={{ glass: true }}
+        label="栏目"
+        items={[{ id: 'summary', label: '摘要', content: '项目摘要' }]}
+      />
     </>,
   )
-  const ids = [...html.matchAll(/<filter id="([^"]+)"/g)].map((match) => match[1])
-  expect(ids.length).toBe(2)
-  expect(new Set(ids).size).toBe(2)
-  for (const id of ids) expect(html).toContain(`url(&quot;#${id}&quot;)`)
+  expect(html.match(/data-zx-glass="true"/g)).toHaveLength(2)
+  expect(html).toContain('role="toolbar"')
+  expect(html).toContain('role="tablist"')
+  expect(html).not.toContain('data-zx-glass-renderer')
+  expect(html).not.toContain(' effects=')
 })

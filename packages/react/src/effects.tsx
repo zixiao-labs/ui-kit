@@ -1,12 +1,13 @@
-import { useEffect, useId, useImperativeHandle, useRef } from 'react'
+import { useEffect, useImperativeHandle } from 'react'
 import type { Ref } from 'react'
+import { useGlass } from './glass'
+import type { GlassEffects } from './glass'
 
 /** Decorative effects are independent of the component's semantic variant. */
-export interface SurfaceEffects {
+export interface SurfaceEffects extends GlassEffects {
   shadow?: 'gpu'
   tilt?: boolean
   backlight?: boolean
-  glass?: boolean
 }
 
 /** Small action targets stay still; tilt belongs on larger content surfaces. */
@@ -94,140 +95,40 @@ export function useSurfaceEffects<T extends HTMLElement>(
   forwardedRef: Ref<T> | undefined,
   disabled = false,
 ) {
-  const host = useRef<T | null>(null)
   const shadow = effects?.shadow === 'gpu'
   const tilt = effects?.tilt === true
   const backlight = effects?.backlight === true
   const glass = effects?.glass === true
   const enabled = shadow || tilt || backlight || glass
-  useImperativeHandle(forwardedRef, () => host.current!, [])
+  const { host, props: glassProps } = useGlass<T>(glass)
+  useImperativeHandle(forwardedRef, () => host.current!, [host])
 
   useEffect(() => {
     const node = host.current
     if (!node || !tilt || disabled) return
     return attachTilt(node)
-  }, [tilt, disabled])
+  }, [host, tilt, disabled])
 
   useEffect(() => {
     const node = host.current
     const canvas = node?.querySelector<HTMLCanvasElement>(':scope > .zx-effect-shadow')
     if (!node || !canvas || !shadow || disabled || !navigator.gpu) return
     return attachShadow(node, canvas)
-  }, [shadow, disabled])
+  }, [host, shadow, disabled])
 
   return {
-    ref: host,
+    ...glassProps,
     'data-zx-effects': enabled || undefined,
     'data-zx-shadow': shadow || undefined,
     'data-zx-tilt': tilt || undefined,
     'data-zx-backlight': backlight || undefined,
-    'data-zx-glass': glass || undefined,
   }
-}
-
-/**
- * A signed rounded-rectangle normal map, neutral in the center. Only the narrow
- * rim displaces the backdrop; text and controls are never passed through a filter.
- */
-function glassDisplacement(width: number, height: number, radius: number) {
-  const scale = Math.min(1, 192 / Math.max(width, height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.max(1, Math.round(width * scale))
-  canvas.height = Math.max(1, Math.round(height * scale))
-  const context = canvas.getContext('2d')
-  if (!context) return undefined
-  const image = context.createImageData(canvas.width, canvas.height)
-  const halfX = width / 2
-  const halfY = height / 2
-  const r = Math.min(radius, halfX, halfY)
-  for (let y = 0; y < canvas.height; y++) {
-    for (let x = 0; x < canvas.width; x++) {
-      const px = (x + 0.5) / scale - halfX
-      const py = (y + 0.5) / scale - halfY
-      const qx = Math.abs(px) - halfX + r
-      const qy = Math.abs(py) - halfY + r
-      const nx = Math.max(qx, 0)
-      const ny = Math.max(qy, 0)
-      const length = Math.hypot(nx, ny)
-      const distance = length + Math.min(Math.max(qx, qy), 0) - r
-      const rim = Math.exp(-Math.abs(distance) / 5) * 96
-      const dx = length ? nx / length : Number(qx > qy)
-      const dy = length ? ny / length : Number(qy >= qx)
-      const offset = (y * canvas.width + x) * 4
-      image.data[offset] = 128 + Math.sign(px) * dx * rim
-      image.data[offset + 1] = 128 + Math.sign(py) * dy * rim
-      image.data[offset + 2] = 128
-      image.data[offset + 3] = 255
-    }
-  }
-  context.putImageData(image, 0, 0)
-  return canvas.toDataURL()
-}
-
-function attachGlassMap(node: HTMLElement, map: SVGFEImageElement) {
-  let previous = ''
-  function update() {
-    const width = node.offsetWidth
-    const height = node.offsetHeight
-    if (width <= 0 || height <= 0) return
-    const radius = Number.parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0
-    const key = `${width}:${height}:${radius}`
-    if (key === previous) return
-    previous = key
-    const source = glassDisplacement(width, height, radius)
-    if (source) map.setAttribute('href', source)
-  }
-  const observer = new ResizeObserver(update)
-  observer.observe(node)
-  // Radius can change independently of size when switching style or custom theme.
-  const theme = new MutationObserver(update)
-  for (let scope: HTMLElement | null = node; scope; scope = scope.parentElement) {
-    theme.observe(scope, {
-      attributes: true,
-      attributeFilter: ['data-zx-style', 'data-zx-color-mode', 'style'],
-    })
-  }
-  update()
-  return () => {
-    observer.disconnect()
-    theme.disconnect()
-  }
-}
-
-function GlassLayer() {
-  const id = `zx-glass-${useId().replace(/:/g, '')}`
-  const layer = useRef<HTMLSpanElement>(null)
-  const map = useRef<SVGFEImageElement>(null)
-  useEffect(() => {
-    const node = layer.current?.parentElement
-    if (node && map.current) return attachGlassMap(node, map.current)
-  }, [])
-  return (
-    <span ref={layer} className="zx-effect-glass" aria-hidden="true">
-      <svg className="zx-effect-defs" width="0" height="0" focusable="false">
-        <defs>
-          <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feImage ref={map} result="rim" width="100%" height="100%" preserveAspectRatio="none" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="rim"
-              scale="16"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-        </defs>
-      </svg>
-      <span className="zx-effect-glass-warp" style={{ filter: `url("#${id}")` }} />
-    </span>
-  )
 }
 
 export function EffectLayers({ effects }: { effects?: SurfaceEffects }) {
   return (
     <>
       {effects?.shadow === 'gpu' && <canvas className="zx-effect-shadow" aria-hidden="true" />}
-      {effects?.glass && <GlassLayer />}
       {effects?.backlight && <span className="zx-effect-backlight" aria-hidden="true" />}
       {effects?.tilt && <span className="zx-effect-sheen" aria-hidden="true" />}
     </>

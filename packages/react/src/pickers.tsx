@@ -11,6 +11,7 @@ import {
 import * as Aria from 'react-aria-components'
 import { ThemePopover, ThemeScope } from './navigation'
 import { useFieldsetDisabled } from './fieldset-context'
+import type { GlassEffects } from './glass'
 
 export {
   CalendarDate,
@@ -340,7 +341,10 @@ export interface SelectProps
       'children' | 'className' | 'value' | 'defaultValue' | 'onChange'
     >,
     FieldChrome,
-    ItemValue {}
+    ItemValue {
+  /** Material for the open list, not the trigger. */
+  effects?: GlassEffects
+}
 
 export function Select({
   label,
@@ -354,6 +358,7 @@ export function Select({
   isDisabled,
   className,
   placeholder = '请选择',
+  effects,
   ...props
 }: SelectProps) {
   const fieldsetDisabled = useFieldsetDisabled(isDisabled ?? disabled)
@@ -380,6 +385,7 @@ export function Select({
           <ThemePopover
             UNSTABLE_portalContainer={portalContainer}
             className="zx-picker-popover zx-options-popover"
+            effects={effects}
           >
             <Aria.ListBox items={items} className="zx-picker-options">
               {(item) => (
@@ -410,6 +416,8 @@ export interface ComboBoxProps
     ItemValue {
   placeholder?: string
   emptyMessage?: string
+  /** Material for the open list, not the text field. */
+  effects?: GlassEffects
 }
 
 export function ComboBox({
@@ -425,6 +433,7 @@ export function ComboBox({
   className,
   placeholder = '搜索并选择',
   emptyMessage = '没有匹配的结果',
+  effects,
   ...props
 }: ComboBoxProps) {
   const fieldsetDisabled = useFieldsetDisabled(isDisabled ?? disabled)
@@ -452,6 +461,7 @@ export function ComboBox({
           <ThemePopover
             UNSTABLE_portalContainer={portalContainer}
             className="zx-picker-popover zx-options-popover"
+            effects={effects}
           >
             <Aria.ListBox
               className="zx-picker-options"

@@ -59,7 +59,10 @@
   --zx-effect-shadow-opacity: 0.18;
   --zx-effect-backlight-opacity: 0;
   --zx-effect-backlight-color: #edb777;
+  --zx-effect-glass-color: initial;
+  --zx-effect-glass-shine: 0.3;
   --zx-effect-glass-tint: 70%;
+  --zx-effect-glass-blur: 1.5px;
 }
 
 [data-zx-color-mode='dark'] {
@@ -78,6 +81,7 @@
   --zx-on-error-container: #ffdad6;
   --zx-effect-shadow-opacity: 0.38;
   --zx-effect-backlight-opacity: 0.85;
+  --zx-effect-glass-shine: 0.16;
 }
 
 .zx-button {
@@ -138,16 +142,18 @@
 }
 
 .zx-button:not(:disabled):hover {
-  background: var(--zx-accent-hover);
   transform: var(--zx-button-hover-transform);
 }
+.zx-button:not(:disabled):hover:not(:where([data-zx-glass])) {
+  background: var(--zx-accent-hover);
+}
 
-.zx-button[data-variant='outline']:not(:disabled):hover,
-.zx-button[data-variant='ghost']:not(:disabled):hover {
+.zx-button[data-variant='outline']:not(:disabled):hover:not(:where([data-zx-glass])),
+.zx-button[data-variant='ghost']:not(:disabled):hover:not(:where([data-zx-glass])) {
   background: var(--zx-surface-subtle);
 }
 
-.zx-button[data-variant='tonal']:not(:disabled):hover {
+.zx-button[data-variant='tonal']:not(:disabled):hover:not(:where([data-zx-glass])) {
   background: color-mix(in srgb, var(--zx-tonal), var(--zx-on-tonal) 8%);
 }
 
