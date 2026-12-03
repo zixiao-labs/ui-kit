@@ -239,6 +239,37 @@ test('Solid nested modal and Select portals preserve local theme, focus trap and
   }
 })
 
+test('Solid Sheet keeps overflowing content inside its bottom-aligned surface', async () => {
+  const page = await open('Sheet', { mobile: true })
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const trigger = page.getByRole('button', { name: '打开底部面板' })
+    await trigger.click()
+    const sheet = page.getByRole('dialog', { name: '分享项目' })
+    await sheet.waitFor()
+    await page.setViewportSize({ width: 390, height: 130 })
+    expect(
+      await sheet.evaluate((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect()
+        const content = element.querySelector('.zx-dialog')!
+        return {
+          fillsWidth: left === 0 && right === innerWidth,
+          bottomAligned: bottom === innerHeight,
+          hasTopGap: top >= 24,
+          scrollsInsidePanel:
+            content.scrollHeight > content.clientHeight &&
+            content.getBoundingClientRect().bottom <= bottom,
+        }
+      }),
+    ).toEqual({ fillsWidth: true, bottomAligned: true, hasTopGap: true, scrollsInsidePanel: true })
+    await page.keyboard.press('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+    expect(await trigger.evaluate((element) => document.activeElement === element)).toBe(true)
+  } finally {
+    await page.close()
+  }
+})
+
 test('Solid theme settings persist, track system changes and do not fail when storage is blocked', async () => {
   const page = await open()
   try {

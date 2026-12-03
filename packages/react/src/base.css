@@ -2196,10 +2196,25 @@
 }
 
 .zx-modal[data-surface='sheet'] {
-  width: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   max-height: calc(100dvh - 24px);
+  border-bottom: 0;
   border-radius: var(--zx-radius-lg) var(--zx-radius-lg) 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.zx-modal[data-surface='sheet'] > .zx-dialog {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-radius: inherit;
+  padding: 16px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  overflow-wrap: anywhere;
+}
+
+.zx-modal[data-surface='sheet'] > .zx-dialog > .zx-dialog__header {
+  margin-bottom: 8px;
 }
 
 .zx-popover {

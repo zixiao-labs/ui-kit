@@ -451,6 +451,54 @@ test('runs modal, drawer, sheet and anchored enter/exit lifecycles and restores 
   }
 })
 
+test('keeps the Sheet compact on desktop and scrollable at the bottom of a short phone viewport', async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await select('Sheet')
+  const trigger = page.getByRole('button', { name: '选择分享方式', exact: true })
+  const dialog = page.getByRole('dialog', { name: '分享北岸设计' })
+  const panel = page.locator('.zx-modal[data-surface="sheet"]')
+  await trigger.click()
+  await dialog.waitFor()
+  expect(
+    await panel.evaluate((element) => {
+      const { left, right, bottom, width } = element.getBoundingClientRect()
+      const body = element.querySelector('.zx-dialog__body')!
+      const content = body.getBoundingClientRect()
+      return {
+        width,
+        centered: left === innerWidth - right,
+        bottomAligned: bottom === innerHeight,
+        actionsFillBody: [...body.querySelectorAll('button')].every((action) => {
+          const rect = action.getBoundingClientRect()
+          return rect.left === content.left && rect.right === content.right
+        }),
+      }
+    }),
+  ).toEqual({ width: 480, centered: true, bottomAligned: true, actionsFillBody: true })
+  await dialog.getByRole('button', { name: '选择林舒', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  expect(await page.locator('.demo-stage output').textContent()).toContain('分享对象：林舒')
+
+  await page.setViewportSize({ width: 390, height: 210 })
+  await trigger.click()
+  await dialog.waitFor()
+  expect(
+    await panel.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      const content = element.querySelector('.zx-dialog')!
+      return {
+        fillsWidth: left === 0 && right === innerWidth,
+        bottomAligned: bottom === innerHeight,
+        hasTopGap: top >= 24,
+        scrollsInsidePanel: content.scrollHeight > content.clientHeight,
+      }
+    }),
+  ).toEqual({ fillsWidth: true, bottomAligned: true, hasTopGap: true, scrollsInsidePanel: true })
+  await dialog.getByRole('button', { name: '暂不分享', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  expect(await trigger.evaluate((element) => element === document.activeElement)).toBe(true)
+})
+
 test('animates disclosure geometry, tab indicator and selection feedback without losing state', async () => {
   await observeMotion()
   await select('Disclosure')
