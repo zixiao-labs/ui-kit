@@ -13,16 +13,18 @@
 - [vgpu holographic-card](https://vgpu.sh/examples/holographic-card)：参考指针倾斜与反光，不复制示例的文字、三角图形或全息画面。
 - [vgpu triangle-led-front](https://vgpu.sh/examples/triangle-led-front)：参考光从物体边缘溢出、照亮承托面的关系，不移植整套光线模拟。
 - 用户给出的夜景照片：参考下半部分的暖色檐线、墙脚照明，不使用照片或水印作为交付资产。
-- [liquid-glass-react](https://github.com/rdev/liquid-glass-react)：内置实现参考其背景层与清晰内容分离思路；另提供独立的 `/liquid-glass` 适配器，实际按需加载 1.1.1，只用作装饰背景，不引入 div 点击语义和鼠标弹性。
+- [Glisse](https://github.com/0kzh/glisse)：组件和 `/liquid-glass` 独立容器共用的折射、磨砂和亮边引擎。只引入光学代码，不替换原生控件或 React Aria 交互。
 
 ## API
 
 `effects` 与原有 `variant` 正交，可以单独启用或组合。不传 `effects` 或传空对象时全部关闭；`tilt`、`backlight`、`glass` 分别接受 `false`，阴影只在 `shadow: 'gpu'` 时启用。
 
-| 组件              | 可选效果                                                        |
-| ----------------- | --------------------------------------------------------------- |
-| `Card`、`Surface` | `shadow: 'gpu'`、`tilt: true`、`backlight: true`、`glass: true` |
-| `Button`          | `shadow: 'gpu'`、`backlight: true`、`glass: true`               |
+| 组件                                                                                              | 可选效果                                                        |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `Card`、`Surface`                                                                                 | `shadow: 'gpu'`、`tilt: true`、`backlight: true`、`glass: true` |
+| `Button`                                                                                          | `shadow: 'gpu'`、`backlight: true`、`glass: true`               |
+| `Toolbar`、`Tabs`                                                                                 | `glass: true`；`Tabs` 只处理标签栏                              |
+| `Modal`、`AlertDialog`、`Drawer`、`Sheet`、`Popover`、`Dropdown`、`Tooltip`、`Select`、`ComboBox` | `glass: true`；只处理打开的浮层                                 |
 
 ```tsx
 import { Button, Card } from '@zixiao-labs/ui-kits-react'
@@ -43,7 +45,7 @@ import '@zixiao-labs/ui-kits-react/styles.css'
 
 工作台的 Button、Card、Surface 页均有「材质与光影」，初始全部关闭，可独立切换并复制当前 TSX。配置入口统一使用组件库 `Select`。切换页面或刷新会恢复无效果，不把装饰意外扩散到全局。
 
-背景纹路与第三方玻璃增强的 API、实际验证与本轮 Unslop 检查另见 [底纹与玻璃增强验收](patterns-glass-review.md)；按需加载和生产包体积边界见 [Tree-shaking 指引](tree-shaking.md)。后文的原始效果验证记录不替代这轮新增功能的验证。
+背景纹路另见 [底纹与旧版玻璃验收](patterns-glass-review.md)；按需加载和生产包体积边界见 [Tree-shaking 指引](tree-shaking.md)。
 
 ## 实现、成本与降级
 
@@ -81,12 +83,13 @@ pnpm --filter @zixiao-labs/ui-kits-react exec vgpu check src/shadow.wgsl
 
 ### 玻璃
 
-- 只对独立背景层应用 SVG 位移与 backdrop blur；文字、图标、按钮内容从不参与扭曲。
-- 位移图根据实际尺寸和圆角生成，最大边 192px，中心中性、边缘折射；主题圆角或尺寸变化时更新，不随倾斜反复重建。
-- 支持所有现有主题的均匀圆角矩形，不是任意异形、四角不同半径的路径渲染器。
-- 不支持 backdrop filter 时退回实色表面；Safari、Firefox 的 SVG 背景折射可能不完整，应视为磨砂/透光降级，不承诺 Chromium 同等效果。
-- 透明材质的可读性仍取决于应用放在其后的真实内容。默认带主题色底，消费者降低 `--zx-effect-glass-tint` 时应自行检查最差背景对比度。
-- 强制颜色模式隐藏装饰层，恢复系统表面与边界。
+- 只折射控件后面的内容，文字、图标、键盘焦点和按钮内容不经过位移。贴在另一片玻璃上的控件不叠加折射。
+- Glisse 依据尺寸与圆角拟合亮边和折射。普通页面在 Chromium 中实时折射；Safari / Firefox 对普通背景保留磨砂与亮边。可为玻璃**后方**的同源或允许 CORS 的图片、视频、canvas 等加 `data-glisse-backdrop=""`，让 Glisse 尝试绘制被标记的背景。指定 `data-glisse-refraction="off"` 可保留磨砂与亮边但不折射。
+- 玻璃着色用 `--zx-effect-glass-color`（默认读取当前 `--zx-accent`）少量混入 `--zx-surface-raised`，并由 `--zx-effect-glass-tint` 控制覆盖比例（默认 `70%`）。浮层读取触发处的主题作用域。降低比例时需验证最差背景下的对比度。
+- 工作台启用液态玻璃后可调节 0–100% 的玻璃透明度（默认 30%），实时预览并复制当前设置。透明度与着色覆盖比例互补，例如透明度 60% 对应 `--zx-effect-glass-tint: 40%`。滑块只调着色层，不改变磨砂、折射或实色降级。
+- 磨砂独立由 `--zx-effect-glass-blur` 控制（以 `px` 为单位，默认 `1.5px`）。工作台可调 `0–16px`，并把设置写入复制的 TSX。设为 `0px` 只去除背景模糊，仍保留着色、亮边与浏览器支持的折射。
+- 光学代码只在客户端 opt-in 后启动；无法初始化或不支持 backdrop filter、请求低透明度 / 高对比度时保留实色。强制颜色使用系统表面、文字和边界。
+- 自定义容器用 `/liquid-glass` 的 `LiquidGlassSurface` 搭配 `/liquid-glass.css`。已有 `cornerRadius` 保留，`displacementScale={32}` 对应 Glisse 标准折射，设为 `0` 停用折射。
 
 ## 同轮修复
 

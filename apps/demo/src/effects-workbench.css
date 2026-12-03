@@ -15,7 +15,8 @@
   border: 0;
   min-width: 0;
 }
-.effects-options label {
+.effects-options > label,
+.effects-button-states > label {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -23,7 +24,7 @@
   font: 400 14px/24px var(--zx-font);
   cursor: pointer;
 }
-.effects-options input {
+.effects-options input[type='checkbox'] {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
@@ -39,13 +40,15 @@
   justify-content: space-between;
   margin-top: 8px;
 }
-.effects-hint {
-  color: var(--muted);
-  font: 400 12px/20px var(--zx-font);
+.effects-glass-controls {
+  display: grid;
+  gap: 12px;
+  margin-block: 4px 8px;
 }
-.effects-glass-sample {
+.effects-glass-tabs {
+  position: relative;
   width: 100%;
-  max-width: 368px;
+  max-width: 320px;
 }
 .effects-button-states {
   display: flex;
@@ -79,6 +82,13 @@
   stroke-width: 2;
   opacity: 0.24;
   pointer-events: none;
+}
+.effects-stage[data-glass-preview] {
+  --zx-pattern-opacity: 0.28;
+}
+.effects-stage[data-glass-preview] > .effects-drawing {
+  color: var(--zx-accent);
+  opacity: 0.5;
 }
 .effects-sample {
   position: relative;

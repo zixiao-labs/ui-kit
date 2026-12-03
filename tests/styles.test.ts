@@ -67,6 +67,13 @@ test('generates the base-only entry from every neutral component source', () => 
   for (const path of components) expect(readStyle(path)).not.toContain('--md-')
 })
 
+test('keeps the standalone glass CSS self-contained with the same material as the base entry', () => {
+  const standalone = readStyle('optional/liquid-glass.css')
+  expect(standalone).toContain(readStyle('glass.css').trimEnd())
+  expect(standalone).toContain(readStyle('optional/liquid-glass-surface.css').trimEnd())
+  expect(standalone).not.toContain('@import')
+})
+
 test('exports a base-only entry and direct theme entries without requiring the bundle', () => {
   const manifest = JSON.parse(readFileSync('packages/react/package.json', 'utf8'))
   expect(manifest.exports['./base.css']).toBe('./src/base.css')

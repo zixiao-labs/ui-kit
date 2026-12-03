@@ -8,6 +8,7 @@
     "**/dist/**",
     "**/.nasti/**",
     "**/routeTree.gen.ts",
+    "packages/react/src/vendor/glisse/**",
     "**/playwright-report/**",
     "**/test-results/**",
     "pnpm-lock.yaml",

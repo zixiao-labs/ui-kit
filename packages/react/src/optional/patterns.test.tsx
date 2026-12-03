@@ -57,16 +57,17 @@ test('multiple patterns use unique SSR-stable references', () => {
   for (const id of ids) expect(html).toContain(`url(#${id})`)
 })
 
-test('Liquid Glass React renders usable SSR fallback without evaluating the browser library', () => {
+test('the standalone Glisse surface leaves content and refraction controls intact during SSR', () => {
   const html = renderToStaticMarkup(
-    <LiquidGlassSurface aria-label="档案" cornerRadius={12}>
+    <LiquidGlassSurface aria-label="档案" cornerRadius={12} displacementScale={0}>
       <button type="submit" disabled>
         保存
       </button>
     </LiquidGlassSurface>,
   )
-  expect(html).toContain('data-zx-liquid-glass="loading"')
+  expect(html).toContain('data-zx-glass="true"')
+  expect(html).toContain('data-glisse-refraction="off"')
   expect(html).toContain('border-radius:12px')
   expect(html).toContain('<button type="submit" disabled="">保存</button>')
-  expect(html).not.toContain('glass__warp')
+  expect(html).not.toContain('data-zx-glass-renderer')
 })

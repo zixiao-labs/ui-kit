@@ -235,22 +235,22 @@ test('optional patterns stay local, have distinct geometry and survive dark/mobi
   expect(await page.locator('.zx-pattern-ink').count()).toBe(0)
 })
 
-test('Liquid Glass React loads only when selected, keeps native actions and stable content through resize', async () => {
-  const upstream: string[] = []
-  page.on('request', (request) => {
-    if (/liquid-glass-react/.test(decodeURIComponent(request.url()))) upstream.push(request.url())
+test('Glisse initializes only on opt-in and keeps native actions and focus through resize', async () => {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind: string, ...args: unknown[]) {
+      if (kind === '2d') document.documentElement.setAttribute('data-canvas-2d-requested', '')
+      return Reflect.apply(context, this, [kind, ...args])
+    }
   })
   await open()
-  expect(await page.locator('.zx-liquid-glass').count()).toBe(0)
-  expect(upstream).toEqual([])
+  expect(await page.locator('[data-zx-glass]').count()).toBe(0)
+  expect(await page.locator('html[data-canvas-2d-requested]').count()).toBe(0)
   await chooseEffect('背景纹路', '云雷纹 · 方圆回旋')
   await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
-  await chooseEffect('玻璃实现', 'Liquid Glass React')
-  const glass = page.locator('[data-zx-liquid-glass="ready"]')
-  await glass.waitFor()
-  expect(upstream.length > 0).toBe(true)
-  expect(await glass.locator('.glass__warp').count()).toBe(1)
-  expect(await sample().locator('.zx-effect-glass').count()).toBe(0)
+  await sample().and(page.locator('[data-zx-glass-renderer="glisse"]')).waitFor()
+  await expect.poll(() => glassFilter()).toContain('zx-glisse-backdrop-')
+  expect(await page.locator('html[data-canvas-2d-requested]').count()).toBe(1)
   await lab().getByRole('button', { name: '添加素材', exact: true }).click()
   expect(await lab().locator('.effects-result').textContent()).toBe('已添加 1 份素材')
   const button = lab().getByRole('button', { name: '添加素材', exact: true })
@@ -266,22 +266,233 @@ test('Liquid Glass React loads only when selected, keeps native actions and stab
   await screenshot('patterns-liquid-glass-desktop')
   await chooseEffect('效果样本明暗', '深色')
   await screenshot('patterns-liquid-glass-dark')
-  expect(await lab().locator('code').textContent()).toContain("ui-kits-react/liquid-glass'")
+  expect(await lab().locator('code').textContent()).toContain('glass: true')
   await lab().getByRole('button', { name: '恢复无效果' }).click()
-  expect(await page.locator('.zx-liquid-glass').count()).toBe(0)
+  expect(await page.locator('[data-zx-glass]').count()).toBe(0)
+  expect(await page.locator('filter[id^="zx-glisse-backdrop-"]').count()).toBe(0)
 })
 
-test('a failed optional glass import keeps an opaque usable surface and enhanced buttons keep native states', async () => {
-  await page.route(/\/@modules\/liquid-glass-react(?:[/?]|$)/, (route) =>
-    route.fulfill({
-      contentType: 'application/javascript',
-      body: 'throw new Error("fixture unavailable")',
-    }),
+function glassFilter() {
+  return sample().evaluate((node) => getComputedStyle(node).backdropFilter)
+}
+
+test('the transparency slider changes the glass tint only and copies and resets the setting', async () => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await open()
+  const slider = lab().getByRole('slider', { name: '玻璃透明度' })
+  expect(await slider.count()).toBe(0)
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await expect.poll(glassFilter).toContain('zx-glisse-backdrop-')
+  const filter = await glassFilter()
+  const tint = () =>
+    sample().evaluate((node) => {
+      const { backgroundColor, opacity } = getComputedStyle(node)
+      const ink = document.createElement('canvas').getContext('2d')!
+      ink.fillStyle = backgroundColor
+      ink.fillRect(0, 0, 1, 1)
+      return { alpha: ink.getImageData(0, 0, 1, 1).data[3], opacity }
+    })
+  const setting = () =>
+    sample().evaluate((node) => getComputedStyle(node).getPropertyValue('--zx-effect-glass-tint'))
+  expect(await slider.inputValue()).toBe('0.3')
+  expect(await setting()).toBe('70%')
+  const defaultTint = await tint()
+  await slider.press('Home')
+  expect(await slider.inputValue()).toBe('0')
+  expect(await tint()).toEqual({ alpha: 255, opacity: '1' })
+  await slider.press('End')
+  expect(await slider.inputValue()).toBe('1')
+  expect(await tint()).toEqual({ alpha: 0, opacity: '1' })
+  expect(await glassFilter()).toBe(filter)
+  await slider.press('ArrowLeft')
+  expect(await setting()).toBe('5%')
+  await lab().getByRole('button', { name: '复制效果代码' }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+    "'--zx-effect-glass-tint': '5%'",
   )
+  await lab().getByRole('button', { name: '恢复无效果' }).click()
+  expect(await slider.count()).toBe(0)
+  expect(await lab().locator('code').textContent()).not.toContain('--zx-effect-glass-tint')
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await expect.poll(glassFilter).toContain('zx-glisse-backdrop-')
+  expect(await slider.inputValue()).toBe('0.3')
+  expect(await tint()).toEqual(defaultTint)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await slider.press('ArrowRight')
+  expect(await lab().locator('.effects-opacity .zx-slider__output').textContent()).toBe('35%')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await screenshot('glass-transparency-mobile')
+})
+
+test('the frost slider softens the backdrop independently of tint and refraction', async () => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await open()
+  const slider = lab().getByRole('slider', { name: '玻璃磨砂（px）' })
+  expect(await slider.count()).toBe(0)
+  await sample().evaluate((node) => {
+    const stage = node.parentElement!
+    stage.style.background = 'repeating-linear-gradient(90deg, #111 0 12px, #eee 12px 24px)'
+    stage.querySelector<SVGElement>('.effects-drawing')?.style.setProperty('display', 'none')
+  })
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await lab().getByRole('slider', { name: '玻璃透明度' }).press('End')
+  await expect.poll(glassFilter).toMatch(/blur\(1.5px\) url\(/)
+  const filter = (await glassFilter()).replace(/blur\([^)]+\)/, '')
+  const background = () => sample().evaluate((node) => getComputedStyle(node).backgroundColor)
+  const initialTint = await background()
+  const backdropContrast = async () => {
+    const image = PNG.sync.read(await sample().screenshot())
+    // Two periods of the bars well inside the card, to the right of its title.
+    const x = Math.floor(image.width / 2)
+    const y = Math.round(image.height / 4)
+    const row = (y * image.width + x) * 4
+    const reds = Array.from({ length: 48 }, (_, i) => image.data[row + i * 4]!)
+    return Math.max(...reds) - Math.min(...reds)
+  }
+  await slider.press('Home')
+  await expect.poll(glassFilter).toContain('blur(0px)')
+  const sharp = await backdropContrast()
+  await slider.press('End')
+  await expect.poll(glassFilter).toContain('blur(16px)')
+  expect((await glassFilter()).replace(/blur\([^)]+\)/, '')).toBe(filter)
+  expect(await background()).toBe(initialTint)
+  expect(sharp - (await backdropContrast())).toBeGreaterThan(50)
+  await lab().getByRole('button', { name: '复制效果代码' }).click()
+  const code = await page.evaluate(() => navigator.clipboard.readText())
+  expect(code).toContain("'--zx-effect-glass-blur': '16px'")
+  expect(code).toContain("'--zx-effect-glass-tint': '0%'")
+  await lab().getByRole('button', { name: '恢复无效果' }).click()
+  expect(await slider.count()).toBe(0)
+  expect(await lab().locator('code').textContent()).not.toContain('--zx-effect-glass-blur')
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  expect(await slider.inputValue()).toBe('1.5')
+  await expect.poll(glassFilter).toMatch(/blur\(1.5px\) url\(/)
+})
+
+test('Glisse changes rendered backdrop pixels, not the content', async () => {
+  await open()
+  await sample().evaluate((node) => {
+    // High-contrast bars behind the card make the bend measurable without
+    // comparing font rasterization or relying on the demo artwork.
+    const stage = node.parentElement!
+    stage.style.background = 'repeating-linear-gradient(90deg, #111 0 12px, #eee 12px 24px)'
+    stage.querySelector<SVGElement>('.effects-drawing')?.style.setProperty('display', 'none')
+    node.style.setProperty('--zx-effect-glass-tint', '35%')
+  })
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await expect.poll(glassFilter).toContain('zx-glisse-backdrop-')
+  const refracted = PNG.sync.read(await sample().screenshot())
+  await sample().evaluate((node) => node.setAttribute('data-glisse-refraction', 'off'))
+  await expect.poll(glassFilter).not.toContain('zx-glisse-backdrop-')
+  const flat = PNG.sync.read(await sample().screenshot())
+  let changedRim = 0
+  let changedCenter = 0
+  for (let y = 8; y < flat.height - 8; y++) {
+    for (let x = 8; x < flat.width - 8; x++) {
+      const pixel = (y * flat.width + x) * 4
+      if (Math.abs(refracted.data[pixel]! - flat.data[pixel]!) < 18) continue
+      if (y < 30 || y > flat.height - 30 || x < 30 || x > flat.width - 30) changedRim++
+      if (y > 64 && y < flat.height - 64 && x > 64 && x < flat.width - 64) changedCenter++
+    }
+  }
+  expect(changedRim).toBeGreaterThan(80)
+  expect(changedCenter).toBeLessThan(10)
+})
+
+test('tabs and a portalled popover keep their keyboard behavior and follow live local tint', async () => {
+  await open()
+  const stage = lab().locator('.effects-stage')
+  const token = (name: string, color: string) =>
+    stage.evaluate((node, [key, value]) => node.style.setProperty(key, value), [name, color])
+  const background = (node: Element) => getComputedStyle(node).backgroundColor
+  await token('--zx-accent', '#d81b60')
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await lab().getByRole('slider', { name: '玻璃磨砂（px）' }).press('ArrowRight')
+  const tabs = lab().getByRole('tablist', { name: '玻璃标签页' })
+  await expect.poll(() => tabs.getAttribute('data-zx-glass-renderer')).toBe('glisse')
+  await tabs.getByRole('tab', { name: '概览' }).focus()
+  await page.keyboard.press('ArrowRight')
+  const review = tabs.getByRole('tab', { name: '评审' })
+  await expect.poll(() => review.getAttribute('aria-selected')).toBe('true')
+  const trigger = lab().getByRole('button', { name: '评审详情' })
+  await trigger.press('Enter')
+  const dialog = page.getByRole('dialog', { name: '下一轮评审' })
+  const popover = page.locator('.zx-popover[data-zx-glass-renderer="glisse"]')
+  await dialog.waitFor()
+  await popover.waitFor()
+  expect(await stage.locator('.zx-popover').count()).toBe(0)
+  const initial = await popover.evaluate(background)
+  expect(await tabs.evaluate(background)).toBe(initial)
+  expect(await popover.evaluate((node) => getComputedStyle(node).backdropFilter)).toContain(
+    'blur(2px)',
+  )
+  await token('--zx-accent', '#2460df')
+  await expect.poll(() => popover.evaluate(background)).not.toBe(initial)
+  expect(await popover.evaluate(background)).toBe(await tabs.evaluate(background))
+  const themed = await popover.evaluate(background)
+  await token('--zx-effect-glass-color', '#007a54')
+  await expect.poll(() => popover.evaluate(background)).not.toBe(themed)
+  expect(await popover.evaluate(background)).toBe(await tabs.evaluate(background))
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+  await expect.poll(() => trigger.evaluate((node) => node === document.activeElement)).toBe(true)
+})
+
+test('Glisse renders and releases the optic for an explicitly marked backdrop', async () => {
+  await open()
+  await sample().evaluate((node) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 240
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+    canvas.setAttribute('data-glisse-backdrop', '')
+    canvas.setAttribute('aria-hidden', 'true')
+    const pen = canvas.getContext('2d')!
+    for (let x = 0; x < 240; x += 12) {
+      pen.fillStyle = x % 24 ? '#344a89' : '#c8d4fd'
+      pen.fillRect(x, 0, 12, 240)
+    }
+    node.before(canvas)
+  })
+  const backdrop = lab().locator('[data-glisse-backdrop]')
+  const markedOptic = async () =>
+    (await sample().locator('.lg-drawn').count()) > 0 ||
+    (await backdrop.evaluate((node) => getComputedStyle(node).filter.includes('url(')))
+  await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
+  await expect.poll(markedOptic, { timeout: 7000 }).toBe(true)
+  await lab().getByRole('button', { name: '添加素材' }).click()
+  expect(await lab().locator('.effects-result').textContent()).toBe('已添加 1 份素材')
+  await lab().getByRole('button', { name: '恢复无效果' }).click()
+  await expect.poll(markedOptic).toBe(false)
+})
+
+test('failed Glisse initialization keeps an opaque usable surface and buttons keep native states', async () => {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind: string, ...args: unknown[]) {
+      if (kind === '2d') {
+        document.documentElement.setAttribute('data-glisse-failed', '')
+        throw new Error('Canvas disabled by fixture')
+      }
+      return Reflect.apply(context, this, [kind, ...args])
+    }
+  })
   await open('Button')
   await lab('Button').getByRole('checkbox', { name: '液态玻璃' }).check()
-  await chooseEffect('玻璃实现', 'Liquid Glass React')
-  await page.locator('[data-zx-liquid-glass="fallback"]').waitFor()
+  await page.locator('html[data-glisse-failed]').waitFor({ state: 'attached' })
+  expect(await glassFilter()).toBe('none')
+  await expect
+    .poll(() =>
+      sample().evaluate((node) => {
+        const style = getComputedStyle(node)
+        const ink = document.createElement('span')
+        ink.style.color = style.getPropertyValue('--zx-surface-raised')
+        node.append(ink)
+        const expected = getComputedStyle(ink).color
+        ink.remove()
+        return style.backgroundColor === expected
+      }),
+    )
+    .toBe(true)
   const button = lab('Button').getByRole('button', { name: '添加素材', exact: true })
   expect(await button.evaluate((node) => node.tagName)).toBe('BUTTON')
   await button.click()
@@ -513,9 +724,7 @@ test('keeps backlight local to dark scopes across all styles and glass maps corr
   await open()
   await lab().getByRole('checkbox', { name: '深色背光' }).check()
   await lab().getByRole('checkbox', { name: '液态玻璃' }).check()
-  await expect
-    .poll(() => sample().locator('feImage').getAttribute('href'))
-    .toContain('data:image/png')
+  await expect.poll(glassFilter).toContain('zx-glisse-backdrop-')
   for (const style of [
     'clean',
     'endfield',
@@ -555,9 +764,10 @@ test('keeps backlight local to dark scopes across all styles and glass maps corr
     .locator('.effects-stage')
     .evaluate((node) => node.setAttribute('data-zx-style', 'hepo'))
   await screenshot('effects-backlight-glass-dark')
-  const original = await sample().locator('feImage').getAttribute('href')
+  const original = await glassFilter()
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect.poll(() => sample().locator('feImage').getAttribute('href')).not.toBe(original)
+  await expect.poll(glassFilter).toMatch(/zx-glisse-backdrop-/)
+  await expect.poll(glassFilter).not.toBe(original)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await screenshot('effects-mobile')
   await page.setViewportSize({ width: 720, height: 550 })
@@ -567,11 +777,8 @@ test('keeps backlight local to dark scopes across all styles and glass maps corr
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await screenshot('effects-zoom-200')
   await page.emulateMedia({ forcedColors: 'active' })
-  expect(
-    await sample()
-      .locator('.zx-effect-glass')
-      .evaluate((node) => getComputedStyle(node).display),
-  ).toBe('none')
+  await expect.poll(glassFilter).toBe('none')
+  await expect.poll(() => sample().getAttribute('data-zx-glass-renderer')).toBe(null)
 })
 
 test('glass buttons retain native focus, disabled/loading and clipboard behavior', async () => {

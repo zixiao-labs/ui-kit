@@ -111,6 +111,6 @@ export function ArchiveBorder() {
 
 ## 玻璃与 GPU 阴影不是主题依赖
 
-- `LiquidGlassSurface` 从 `/liquid-glass` 导入，并加载 `/liquid-glass.css`；实际使用玻璃适配器时安装其可选 peer `liquid-glass-react@^1.1.1`。服务端和加载失败时保留实色表面，折射因浏览器而异。
-- `Surface` / `Card` 的 `effects` 可选用 `shadow: 'gpu'`、`tilt`、`backlight` 或 `glass`；`Button` 的 `effects` 不支持 `tilt`。内置 `glass` 与外部 `LiquidGlassSurface` 是不同功能。它们都不是七种主题的前置条件。
+- `LiquidGlassSurface` 从 `/liquid-glass` 导入，并加载 `/liquid-glass.css`，与组件的 `effects.glass` 共用 Glisse，无需额外依赖。服务端和加载失败时保留实色表面，折射因浏览器而异。
+- `Surface` / `Card` 的 `effects` 可选用 `shadow: 'gpu'`、`tilt`、`backlight` 或 `glass`；`Button` 的 `effects` 不支持 `tilt`。`Toolbar`、`Tabs`、`Modal`、`AlertDialog`、`Drawer`、`Sheet`、`Popover`、`Dropdown`、`Tooltip`、`Select` 和 `ComboBox` 的 `effects` 仅支持 `glass`。`Tabs` 只处理标签栏；浮层组件只处理浮层本身。
 - 默认不在新中式页面添加这些效果。确实需要时，在无 GPU、减少动效和触屏环境验证阅读及主任务仍然可用。

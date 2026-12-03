@@ -48,7 +48,7 @@ export function ArchiveHeader({ onBrowse }: { onBrowse: () => void }) {
 - `@zixiao-labs/ui-kits-react/theme` 的 `themePresets.hepo` 和 `themePresets.hepoInterior` 是配色种子，不是 `data-zx-style` 的值，也不会自动得到原生鹤坡的字体和形状。仅在需要品牌配色时用 `createTheme(options, dark)` 给作用域生成 token，留意它也会输出圆角 token。`themeToCSS(options)` 输出静态明暗规则，默认绑定 `data-zx-theme="custom"`；不要把两种途径叠加在同一作用域。
 - 若已有 Tailwind v4，可从包的 `tailwind.css` 读 `bg-zx-surface`、`text-zx-text`、`font-zx-display` 等工具类；它不会加载主题。没用 Tailwind 就读 CSS 变量，不为接入另装一套系统。
 - 底纹从 `/patterns` 导入 `PatternBackground` 并导入 `/patterns.css`。只挑 `hui`（回纹）、`yunlei`（云雷纹）、`lei`（雷纹）中的一种用于有限范围，`--zx-pattern-color` / `--zx-pattern-opacity` 可调。默认透明度 0.12 不保证文字对比合格；拿不准就把纹样放到内容之外，或不使用。
-- `/liquid-glass` 与 `/liquid-glass.css` 是有可选 peer 依赖的独立增强；组件 GPU 阴影也是按需启用。不是鹤坡的前置条件。若任务需要效果，先验实色回退、键盘操作和减少动效；不为演示临时打开全局效果。
+- `/liquid-glass` 与 `/liquid-glass.css` 提供独立容器，与组件 `effects.glass` 共用按需启用的 Glisse，不需要额外依赖。玻璃和 GPU 阴影均不是鹤坡的前置条件。若任务需要效果，先验实色回退、键盘操作和减少动效；不为演示临时打开全局效果。
 
 ## 可选审稿脚本
 

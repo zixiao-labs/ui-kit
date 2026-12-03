@@ -53,17 +53,17 @@ pnpm release:pack
 
 构建产物位于 `packages/react/dist/`，只提供 ESM，不提供 CommonJS 构建：
 
-| 公开入口                                                      | 产物                                 |
-| ------------------------------------------------------------- | ------------------------------------ |
-| `@zixiao-labs/ui-kits-react`                                  | `index.js`、`index.d.ts`             |
-| `@zixiao-labs/ui-kits-react/theme`                            | `theme.js`、`theme.d.ts`             |
-| `@zixiao-labs/ui-kits-react/patterns`                         | 可选传统底纹组件与类型               |
-| `@zixiao-labs/ui-kits-react/liquid-glass`                     | 可选 Liquid Glass React 适配器与类型 |
-| `@zixiao-labs/ui-kits-react/styles.css`                       | 全部风格的扁平 CSS                   |
-| `@zixiao-labs/ui-kits-react/base.css`                         | 不含风格适配层的扁平 CSS             |
-| `@zixiao-labs/ui-kits-react/css/*.css`                        | 按组件族选择的源样式                 |
-| `@zixiao-labs/ui-kits-react/patterns.css`、`liquid-glass.css` | 独立可选功能样式                     |
-| `@zixiao-labs/ui-kits-react/themes/*.css`                     | 各独立风格适配层                     |
+| 公开入口                                                      | 产物                         |
+| ------------------------------------------------------------- | ---------------------------- |
+| `@zixiao-labs/ui-kits-react`                                  | `index.js`、`index.d.ts`     |
+| `@zixiao-labs/ui-kits-react/theme`                            | `theme.js`、`theme.d.ts`     |
+| `@zixiao-labs/ui-kits-react/patterns`                         | 可选传统底纹组件与类型       |
+| `@zixiao-labs/ui-kits-react/liquid-glass`                     | 独立的 Glisse 玻璃容器与类型 |
+| `@zixiao-labs/ui-kits-react/styles.css`                       | 全部风格的扁平 CSS           |
+| `@zixiao-labs/ui-kits-react/base.css`                         | 不含风格适配层的扁平 CSS     |
+| `@zixiao-labs/ui-kits-react/css/*.css`                        | 按组件族选择的源样式         |
+| `@zixiao-labs/ui-kits-react/patterns.css`、`liquid-glass.css` | 独立可选功能样式             |
+| `@zixiao-labs/ui-kits-react/themes/*.css`                     | 各独立风格适配层             |
 
 React、React DOM 和其他运行时依赖保持 external，不复制进组件 JS；GPU 阴影仍保留为动态加载的独立 chunk。CSS 按文件保留，不自动注入 JS，`sideEffects` 标记确保应用打包时不会误删样式。包内包含 `dist`、包元数据、README、许可证、用法文档和 Agent Skill，不依赖源码或 workspace 配置；JS source map 内嵌源码便于调试。
 
@@ -296,7 +296,7 @@ Demo 的「自定义字体」可分别输入两个字体栈，留空恢复相应
 
 `Card`、`Surface` 提供 `effects={{ shadow: 'gpu', tilt: true, backlight: true, glass: true }}`，`Button` 支持其中的阴影、背光和玻璃。每项均独立 opt-in，可与原有 `variant` 组合；默认组件不改变外观，也不申请 GPU。
 
-GPU 阴影按需使用 vgpu，缺少 WebGPU 或 device 丢失时退回 CSS 阴影；倾斜在触屏、粗指针与减少动态效果模式下关闭；背光只在当前深色主题作用域点亮；玻璃只折射背景，不扭曲文字，并保留原生按钮语义。工作台三个组件页的「材质与光影」可实际切换、操作和复制代码。完整 API、成本、浏览器降级与 Unslop 自检见 [可选效果验收](docs/effects-review.md)。
+GPU 阴影按需使用 vgpu，缺少 WebGPU 或 device 丢失时退回 CSS 阴影；倾斜在触屏、粗指针与减少动态效果模式下关闭；背光只在当前深色主题作用域点亮。工作台三个组件页的「材质与光影」可实际切换、操作和复制代码。完整 API、成本和浏览器降级见 [可选材质与光影](docs/effects-review.md)。
 
 背景纹路是独立的 opt-in 功能，不随鹤坡或任何主题自动启用：
 
@@ -314,11 +314,13 @@ import '@zixiao-labs/ui-kits-react/patterns.css'
 
 `hui` 是回纹（连续折线），`yunlei` 是云雷纹（方圆回旋），`lei` 是雷纹（丁形勾连）。路径由提供的参考图片裁剪、去噪后实际矢量描摹，不再用手写折线近似；云雷纹保留完整、不规则的云头纹带，回纹和雷纹按内部单元连续平铺。描摹步骤与独立 SVG 见 [纹样描摹记录](docs/pattern-tracing.md)。不传 `pattern` 时不生成 SVG。可通过 `--zx-pattern-color`、`--zx-pattern-opacity` 调整颜色与强度，默认透明度 0.12；装饰层不参与点击，在强制颜色模式下隐藏。
 
-液态玻璃保留内置轻量实现，并新增独立的 `/liquid-glass` 增强入口 `LiquidGlassSurface`（同时导入 `/liquid-glass.css`）。使用该入口才需安装 optional peer `liquid-glass-react@^1.1.1`；工作台可在「玻璃实现」中对比两者。增强材质在客户端挂载后加载，SSR / 加载失败保留实色表面；不将整个容器当作按钮，不启用第三方鼠标弹性。Safari / Firefox 的折射支持有限。
+液态玻璃统一使用 [Glisse](https://github.com/0kzh/glisse) 的光学引擎，无需安装额外依赖。`effects={{ glass: true }}` 也可用于 `Toolbar`、`Tabs` 的标签栏，以及 `Modal` / `AlertDialog` / `Drawer` / `Sheet`、`Popover`、`Dropdown`、`Tooltip`、`Select` 和 `ComboBox` 的浮层。材质跟随作用域的 `--zx-accent`、表面色与明暗；可用 `--zx-effect-glass-color` 和 `--zx-effect-glass-tint` 覆盖着色和不透明度。只处理背景，原生按钮、文字和焦点管理不变。
+
+自定义容器仍从 `/liquid-glass` 导入 `LiquidGlassSurface`，配合 `/liquid-glass.css` 使用同一引擎。服务端、初始化失败或要求更高对比度 / 更低透明度时保留实色。未标记的实时背景在 Chromium 中可折射；其他浏览器通常保留磨砂和亮边。[浏览器降级与标记背景用法](docs/effects-review.md#玻璃)。
 
 ### 按需加载与包体积
 
-只导入使用的组件、基础层和所选主题；动态配色、纹路与第三方玻璃入口分开引入。需要更细粒度的 CSS 时可使用 `/css/foundation.css` 等组件族入口。**JS Tree-shaking 不会自动删除完整 CSS 中的未使用样式；动态 GPU chunk 不等于从总产物移除。**
+只导入使用的组件、基础层和所选主题；动态配色、纹路与独立玻璃容器分开引入。需要更细粒度的 CSS 时可使用 `/css/foundation.css` 等组件族入口。**JS Tree-shaking 不会自动删除完整 CSS 中的未使用样式；动态分包不等于从总产物移除。**
 
 完整示例、边界与验证方法见 [Tree-shaking 指引](docs/tree-shaking.md)，包含 **Nasti 2.10.1（兼容 2.9 的基本配置）、Vite 8（及 Vite 5–7 的配置差异）**、可选依赖与 SSR、CSS 按需加载，以及 tarball 消费构建回归。
 

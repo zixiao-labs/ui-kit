@@ -6,6 +6,8 @@ import { Button } from './button'
 import type { ButtonProps } from './button'
 import { EffectLayers, useSurfaceEffects } from './effects'
 import type { SurfaceEffects } from './effects'
+import { useGlass } from './glass'
+import type { GlassEffects } from './glass'
 
 function cx(base: string, extra?: string) {
   return [base, extra].filter(Boolean).join(' ')
@@ -71,10 +73,16 @@ export function Separator({ className, ...props }: Aria.SeparatorProps) {
   return <Aria.Separator {...props} className={cx('zx-separator', className)} />
 }
 
-export function Toolbar({ className, ...props }: Aria.ToolbarProps) {
+export function Toolbar({
+  className,
+  effects,
+  ...props
+}: Aria.ToolbarProps & { effects?: GlassEffects }) {
+  const { props: glass } = useGlass<HTMLDivElement>(effects?.glass)
   return (
     <Aria.Toolbar
       {...props}
+      {...glass}
       className={Aria.composeRenderProps(className, (extra) => cx('zx-toolbar', extra))}
     />
   )
