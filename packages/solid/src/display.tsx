@@ -67,16 +67,25 @@ export function ToggleButtonGroupItem(props: ComponentProps<typeof KToggleGroup.
 export interface SurfaceProps extends JSX.HTMLAttributes<HTMLDivElement> {
   variant?: 'flat' | 'tonal' | 'outline'
 }
-export function Surface(props: SurfaceProps) {
-  const [local, rest] = splitProps(props, ['variant', 'class'])
-  return (
-    <div {...rest} class={cx('zx-surface', local.class)} data-variant={local.variant ?? 'flat'} />
-  )
+export interface CardProps extends Omit<SurfaceProps, 'variant'> {
+  variant?: SurfaceProps['variant'] | 'command-palette'
 }
-export function Card(props: SurfaceProps) {
+function SurfaceFrame(props: CardProps) {
+  const [local, rest] = splitProps(props, ['variant', 'class'])
+  return <div {...rest} class={cx('zx-surface', local.class)} data-variant={local.variant} />
+}
+export function Surface(props: SurfaceProps) {
+  const [local, rest] = splitProps(props, ['variant'])
+  return <SurfaceFrame {...rest} variant={local.variant ?? 'flat'} />
+}
+export function Card(props: CardProps) {
   const [local, rest] = splitProps(props, ['class', 'variant'])
   return (
-    <Surface {...rest} variant={local.variant ?? 'outline'} class={cx('zx-card', local.class)} />
+    <SurfaceFrame
+      {...rest}
+      variant={local.variant ?? 'outline'}
+      class={cx('zx-card', local.class)}
+    />
   )
 }
 export function Separator(props: JSX.HTMLAttributes<HTMLHRElement>) {

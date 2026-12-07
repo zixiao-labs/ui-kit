@@ -66,6 +66,7 @@ import {
   Row,
   useToast,
 } from '@zixiao-labs/ui-kits-solid'
+import { matchCommands, navigateCommands } from '@zixiao-labs/ui-kits-shared/demo/command-palette'
 import { PatternBackground } from '@zixiao-labs/ui-kits-solid/patterns'
 
 export interface Example {
@@ -75,6 +76,53 @@ export interface Example {
   render: Component
   code: string
 }
+
+function CommandPaletteExample() {
+  const [query, setQuery] = createSignal('')
+  const [selected, setSelected] = createSignal('')
+  const matches = () => matchCommands(query())
+  return (
+    <Card
+      variant="command-palette"
+      onKeyDown={(event) => navigateCommands(event.currentTarget, event)}
+    >
+      <label class="zx-card__command-search">
+        <span aria-hidden="true">{'>'}</span>
+        <input
+          type="search"
+          aria-label="搜索命令"
+          placeholder="搜索命令…"
+          autocomplete="off"
+          value={query()}
+          onInput={(event) => {
+            setQuery(event.currentTarget.value)
+            setSelected('')
+          }}
+        />
+      </label>
+      <div class="zx-card__command-list">
+        <For each={matches()} fallback={<p>没有匹配的命令。试试“文件”或“格式化”。</p>}>
+          {({ label, alias }) => (
+            <button type="button" onClick={() => setSelected(label)}>
+              {label}
+              <small aria-hidden="true">{alias}</small>
+            </button>
+          )}
+        </For>
+      </div>
+      <footer class="zx-card__command-footer">
+        <span>
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> 浏览
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> 执行
+        </span>
+        <output>{selected() ? `已选择：${selected()}` : `${matches().length} 条命令`}</output>
+      </footer>
+    </Card>
+  )
+}
+
 const options = [
   { id: 'design', label: '设计系统' },
   { id: 'website', label: '品牌网站' },
@@ -563,22 +611,43 @@ export function Example() {
   simple(
     'Card',
     '展示',
-    '共享中性表面、边界与排版契约',
+    '用描边或色调表面组织内容，也可用紧凑的 IDE 命令面板呈现操作',
     () => (
-      <Card>
-        <Badge tone="accent">设计系统</Badge>
-        <Typography variant="title">鹤坡 · 组件规范</Typography>
-        <Description>整理组件、主题与交互，让每次交付有据可依</Description>
-        <Button variant="outline">查看规范</Button>
-      </Card>
+      <div class="example-stack">
+        <section aria-label="IDE 命令面板">
+          <CommandPaletteExample />
+        </section>
+        <Card>
+          <Badge tone="accent">设计系统</Badge>
+          <Typography variant="title">鹤坡 · 组件规范</Typography>
+          <Description>整理组件、主题与交互，让每次交付有据可依</Description>
+          <Button variant="outline">查看规范</Button>
+        </Card>
+      </div>
     ),
-    `import { Button, Card, Typography } from '@zixiao-labs/ui-kits-solid'
-export const Example = () => (
-  <Card>
-    <Typography variant="title">鹤坡 · 组件规范</Typography>
-    <Button variant="outline">查看规范</Button>
-  </Card>
-)`,
+    `import { createSignal, Show } from 'solid-js'
+import { Card } from '@zixiao-labs/ui-kits-solid'
+import '@zixiao-labs/ui-kits-solid/styles.css'
+
+export function Example(props: { openFile: () => void }) {
+  const [query, setQuery] = createSignal('')
+  return (
+    <Card variant="command-palette">
+      <label class="zx-card__command-search">
+        <span aria-hidden="true">{'>'}</span>
+        <input type="search" aria-label="搜索命令" placeholder="搜索命令…" value={query()}
+          onInput={(event) => setQuery(event.currentTarget.value)} />
+      </label>
+      <div class="zx-card__command-list">
+        <Show when={'转到文件 go to file'.includes(query().trim().toLowerCase())}
+          fallback={<p>没有匹配的命令。试试“文件”。</p>}>
+          <button type="button" onClick={() => props.openFile()}>转到文件</button>
+        </Show>
+      </div>
+      <footer class="zx-card__command-footer">按 Tab 浏览命令</footer>
+    </Card>
+  )
+}`,
   ),
   simple(
     'Surface',

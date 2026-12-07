@@ -31,7 +31,14 @@ export {
   Typography,
   Chip,
 } from './display'
-export type { AvatarProps, BadgeProps, ChipProps, ProgressProps, SurfaceProps } from './display'
+export type {
+  AvatarProps,
+  BadgeProps,
+  CardProps,
+  ChipProps,
+  ProgressProps,
+  SurfaceProps,
+} from './display'
 export { I18nProvider } from 'react-aria-components'
 export * from './pickers'
 export * from './forms'

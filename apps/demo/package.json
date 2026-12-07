@@ -15,6 +15,7 @@
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.169.4",
     "@zixiao-labs/ui-kits-react": "workspace:*",
+    "@zixiao-labs/ui-kits-shared": "workspace:*",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

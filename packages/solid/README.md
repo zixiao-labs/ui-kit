@@ -56,6 +56,8 @@ export function Example() {
 
 `Slider` 当前为单值原生 range，不提供多滑块或纵向模式。`Table` / `TableHeader` / `TableBody` / `Row` / `Column` / `Cell` 保留原生表格语义，不提供 React Aria 数据网格的排序、选择或编辑行为。`Toolbar` 是相关操作组，不宣称实现完整工具栏方向键导航。
 
+`Card variant="command-palette"` 复用 React 的[命令面板样式约定](../react/docs/components.md#cardide-命令面板)，Solid JSX 使用 `class` 绑定样式类。搜索、命令执行和快捷键由应用负责，工作台的 Card 页面提供可运行和可复制的示例。
+
 ### 当前组件范围
 
 - 按钮：Button、ButtonGroup、CloseButton、ToggleButton、ToggleButtonGroup / ToggleButtonGroupItem

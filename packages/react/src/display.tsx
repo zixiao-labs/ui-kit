@@ -48,14 +48,11 @@ export interface SurfaceProps extends ComponentProps<'div'> {
   effects?: SurfaceEffects
 }
 
-export function Surface({
-  variant = 'flat',
-  className,
-  effects,
-  children,
-  ref,
-  ...props
-}: SurfaceProps) {
+export interface CardProps extends Omit<SurfaceProps, 'variant'> {
+  variant?: SurfaceProps['variant'] | 'command-palette'
+}
+
+function SurfaceFrame({ variant, className, effects, children, ref, ...props }: CardProps) {
   const effectProps = useSurfaceEffects(effects, ref)
   return (
     <div {...props} {...effectProps} className={cx('zx-surface', className)} data-variant={variant}>
@@ -65,8 +62,12 @@ export function Surface({
   )
 }
 
-export function Card({ variant = 'outline', className, ...props }: SurfaceProps) {
-  return <Surface {...props} variant={variant} className={cx('zx-card', className)} />
+export function Surface({ variant = 'flat', ...props }: SurfaceProps) {
+  return <SurfaceFrame {...props} variant={variant} />
+}
+
+export function Card({ variant = 'outline', className, ...props }: CardProps) {
+  return <SurfaceFrame {...props} variant={variant} className={cx('zx-card', className)} />
 }
 
 export function Separator({ className, ...props }: Aria.SeparatorProps) {

@@ -19,14 +19,14 @@ Solid 版本使用独立的 **Nasti + SolidJS SPA**，运行 `pnpm dev:solid`；
 
 ## Workspace 包清单
 
-| 路径              | 包名                              | 职责                                               |
-| ----------------- | --------------------------------- | -------------------------------------------------- |
-| 根目录            | `@zixiao-labs/ui-kits-workspace`  | 私有 workspace，统一工具与测试入口                 |
-| `packages/react`  | `@zixiao-labs/ui-kits-react`      | React 组件、类型、共享行为和各风格 CSS             |
-| `apps/demo`       | `@zixiao-labs/ui-kits-demo`       | 多风格组件工作台，Nasti 开发与 SSR                 |
-| `packages/solid`  | `@zixiao-labs/ui-kits-solid`      | 原生 Solid 组件、Kobalte 交互、共享样式            |
-| `apps/solid-demo` | `@zixiao-labs/ui-kits-solid-demo` | Solid 组件工作台，Nasti SPA                        |
-| `packages/shared` | `@zixiao-labs/ui-kits-shared`     | 框架无关的主题源文件，构建时内联，不作为运行时依赖 |
+| 路径              | 包名                              | 职责                                             |
+| ----------------- | --------------------------------- | ------------------------------------------------ |
+| 根目录            | `@zixiao-labs/ui-kits-workspace`  | 私有 workspace，统一工具与测试入口               |
+| `packages/react`  | `@zixiao-labs/ui-kits-react`      | React 组件、类型、共享行为和各风格 CSS           |
+| `apps/demo`       | `@zixiao-labs/ui-kits-demo`       | 多风格组件工作台，Nasti 开发与 SSR               |
+| `packages/solid`  | `@zixiao-labs/ui-kits-solid`      | 原生 Solid 组件、Kobalte 交互、共享样式          |
+| `apps/solid-demo` | `@zixiao-labs/ui-kits-solid-demo` | Solid 组件工作台，Nasti SPA                      |
+| `packages/shared` | `@zixiao-labs/ui-kits-shared`     | 框架无关的主题、样式构建工具与工作台示例辅助代码 |
 
 React 包已准备公开发布，首个版本预设为 `0.1.0`；**配置完成不代表已经发布到 npm**。Solid、shared、demo 和根 workspace 仍为 `private`，Solid 暂不发布。内部依赖使用 `workspace:*`，组件包在 workspace 内通过源码 exports 交给 Nasti 编译。
 
