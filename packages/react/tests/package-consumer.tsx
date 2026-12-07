@@ -9,7 +9,13 @@ import {
   TextField,
   parseDate,
 } from '@zixiao-labs/ui-kits-react'
-import type { ButtonProps, SelectProps, SurfaceEffects } from '@zixiao-labs/ui-kits-react'
+import type {
+  ButtonProps,
+  CardProps,
+  SelectProps,
+  SurfaceEffects,
+  SurfaceProps,
+} from '@zixiao-labs/ui-kits-react'
 import {
   createTheme,
   themePresets,
@@ -29,6 +35,7 @@ const options: ThemeOptions = {
 }
 const button: ButtonProps = { variant: 'tonal', ref: createRef<HTMLButtonElement>() }
 const effects: SurfaceEffects = { shadow: 'gpu', tilt: true }
+const card: CardProps = { variant: 'command-palette', effects }
 const select: SelectProps = {
   label: 'Style',
   items: [{ id: 'clean', label: 'Clean' }],
@@ -37,7 +44,7 @@ const select: SelectProps = {
 }
 
 export const sample = (
-  <Card effects={effects} style={createTheme(options)}>
+  <Card {...card} style={createTheme(options)}>
     <Button {...button}>Packed component</Button>
     <TextField label="Project" defaultValue="UI Kits" />
     <Select {...select} />
@@ -66,3 +73,6 @@ export const optionalSample = (
 // @ts-expect-error Not a supported Button variant.
 const invalidVariant: ButtonProps['variant'] = 'not-a-variant'
 void invalidVariant
+// @ts-expect-error The command palette variant is only available on Card.
+const invalidSurfaceVariant: SurfaceProps['variant'] = card.variant
+void invalidSurfaceVariant

@@ -30,6 +30,7 @@ import {
   Typography,
   Chip,
 } from '@zixiao-labs/ui-kits-react'
+import { matchCommands, navigateCommands } from '@zixiao-labs/ui-kits-shared/demo/command-palette'
 import type { ComponentExample } from '../catalog-types'
 
 const code = (imports: string, body: string, setup = '') =>
@@ -66,6 +67,51 @@ function CloseExample() {
       )}
       <CloseButton disabled aria-label="关闭不可用" />
     </div>
+  )
+}
+
+function CommandPaletteExample() {
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState('')
+  const matches = matchCommands(query)
+  return (
+    <Card
+      variant="command-palette"
+      onKeyDown={(event) => navigateCommands(event.currentTarget, event.nativeEvent)}
+    >
+      <label className="zx-card__command-search">
+        <span aria-hidden="true">{'>'}</span>
+        <input
+          type="search"
+          aria-label="搜索命令"
+          placeholder="搜索命令…"
+          autoComplete="off"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.currentTarget.value)
+            setSelected('')
+          }}
+        />
+      </label>
+      <div className="zx-card__command-list">
+        {matches.map(({ label, alias }) => (
+          <button type="button" key={alias} onClick={() => setSelected(label)}>
+            {label}
+            <small aria-hidden="true">{alias}</small>
+          </button>
+        ))}
+        {!matches.length && <p>没有匹配的命令。试试“文件”或“格式化”。</p>}
+      </div>
+      <footer className="zx-card__command-footer">
+        <span>
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> 浏览
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> 执行
+        </span>
+        <output>{selected ? `已选择：${selected}` : `${matches.length} 条命令`}</output>
+      </footer>
+    </Card>
   )
 }
 
@@ -378,28 +424,51 @@ export const displayExamples: ComponentExample[] = [
   {
     name: 'Card',
     category: 'Layout',
-    description: '用描边或色调表面组织相关内容，操作保持清晰',
+    description: '用描边或色调表面组织内容，也可用紧凑的 IDE 命令面板呈现操作',
     demo: (
-      <div className="example-row">
-        <Card style={{ maxWidth: 320 }}>
-          <Badge>设计项目</Badge>
-          <Typography variant="title">北岸设计</Typography>
-          <p>品牌识别与数字体验，下一轮评审在周五</p>
-          <Button variant="tonal">
-            <Plus aria-hidden="true" />
-            添加素材
-          </Button>
-        </Card>
-        <Card variant="tonal" style={{ maxWidth: 280 }}>
-          <Typography variant="title">团队空间</Typography>
-          <p>陈予安、林舒与周知夏共同协作</p>
-        </Card>
+      <div className="example-stack">
+        <section aria-label="IDE 命令面板">
+          <CommandPaletteExample />
+        </section>
+        <div className="example-row">
+          <Card style={{ maxWidth: 320 }}>
+            <Badge>设计项目</Badge>
+            <Typography variant="title">北岸设计</Typography>
+            <p>品牌识别与数字体验，下一轮评审在周五</p>
+            <Button variant="tonal">
+              <Plus aria-hidden="true" />
+              添加素材
+            </Button>
+          </Card>
+          <Card variant="tonal" style={{ maxWidth: 280 }}>
+            <Typography variant="title">团队空间</Typography>
+            <p>陈予安、林舒与周知夏共同协作</p>
+          </Card>
+        </div>
       </div>
     ),
-    code: code(
-      'Card, Typography, Button',
-      '<Card variant="outline">\n  <Typography variant="title">北岸设计</Typography>\n  <p>品牌识别与数字体验</p>\n  <Button variant="tonal">添加素材</Button>\n</Card>',
-    ),
+    code: `import { useState } from 'react'
+import { Card } from '@zixiao-labs/ui-kits-react'
+import '@zixiao-labs/ui-kits-react/styles.css'
+
+export function Example({ openFile }: { openFile: () => void }) {
+  const [query, setQuery] = useState('')
+  const matches = '转到文件 go to file'.includes(query.trim().toLowerCase())
+  return (
+    <Card variant="command-palette">
+      <label className="zx-card__command-search">
+        <span aria-hidden="true">{'>'}</span>
+        <input type="search" aria-label="搜索命令" placeholder="搜索命令…" value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)} />
+      </label>
+      <div className="zx-card__command-list">
+        {matches ? <button type="button" onClick={openFile}>转到文件</button> :
+          <p>没有匹配的命令。试试“文件”。</p>}
+      </div>
+      <footer className="zx-card__command-footer">按 Tab 浏览命令</footer>
+    </Card>
+  )
+}`,
   },
   {
     name: 'Separator',

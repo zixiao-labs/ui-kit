@@ -14,6 +14,7 @@ import {
   ScrollShadow,
   Skeleton,
   Spinner,
+  Surface,
   ToggleButton,
 } from './display'
 
@@ -34,6 +35,21 @@ test('display components preserve meaningful semantics and forwarded attributes'
   expect(html).toContain('data-tone="error"')
   expect(html).toContain('data-testid="card"')
   expect(html).toContain('<kbd')
+})
+
+test('Card opts into the command palette variant without adding interaction semantics', () => {
+  const html = renderToStaticMarkup(
+    <Card variant="command-palette" className="workspace" data-testid="commands">
+      <button type="button">转到文件</button>
+    </Card>,
+  )
+  expect(html).toContain('class="zx-surface zx-card workspace"')
+  expect(html).toContain('data-variant="command-palette"')
+  expect(html).toContain('data-testid="commands"')
+  expect(html).toContain('<button type="button">转到文件</button>')
+  expect(html).not.toMatch(/role=|tabindex=/)
+  expect(renderToStaticMarkup(<Card />)).toContain('data-variant="outline"')
+  expect(renderToStaticMarkup(<Surface />)).toContain('data-variant="flat"')
 })
 
 test('alerts distinguish urgent errors from status information', () => {
