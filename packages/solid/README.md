@@ -126,6 +126,8 @@ createTheme({ ...themePresets.zixiao, darkColors: zixiaoDarkColors }, true)
 
 字体栈与 React 使用相同的校验规则，字体文件由应用加载。仅提供正文字体时标题跟随它；不提供字体时保留当前风格。配色预设不等于组件风格，不会自动切换 `data-zx-style`。
 
+只换字体时，从 `/theme` 导入 `createFontTokens`，将 `createFontTokens({ fontFamily: '"Project Sans", sans-serif' })` 作为主题作用域的 `style`。它只输出字体变量，不生成颜色和圆角；用 `@font-face` 在应用中加载实际的字体文件。
+
 Tailwind CSS v4 的可选构建时桥接也使用同一份源文件。在已配置 Tailwind 编译的 CSS 中：
 
 ```css

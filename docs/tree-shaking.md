@@ -57,9 +57,9 @@ export function Save() {
 
 不要把组件包或消费应用设成无条件 `sideEffects: false`，也不要全局配置 `moduleSideEffects: false`：可能误删 CSS、polyfill 和第三方初始化。不要靠简单文本扫描裁剪 React Aria 的 `data-*` 状态选择器；如果使用 CSS 清理器，需要保留组件状态与 portal 选择器。
 
-## 3. Nasti 2.10.1 配置（基本配置兼容 2.9）
+## 3. Nasti 3 配置
 
-当前 Demo 使用 Nasti 2.10.1 + TanStack React Start，不需要安装 Vite 或 Rollup 插件。Nasti 的构建底层选项是 **`build.rolldownOptions`**：
+当前 React Demo 使用 Nasti 3.0.1 + TanStack React Start 1.170.1，不需要安装 Vite 或 Rollup 插件。原生 Start 适配器须同步锁定 Router 1.171.0、Router Generator 1.169.1 和 Start Plugin Core 1.173.1；独立的 Solid SPA 不使用这些依赖。Nasti 的构建底层选项是 **`build.rolldownOptions`**：
 
 ```ts
 import { defineConfig, tanstackStart } from '@nasti-toolchain/nasti'
@@ -78,11 +78,11 @@ export default defineConfig({
 
 这是配置片段，合并到现有配置，不要替换 Demo 现有的 `resolve.alias`：它们解决 React Aria 在开发预打包中的重复 context。Demo 已显式使用上述构建选项。手动 vendor 分包只改变下载和缓存边界，不会让未使用组件消失；不要用 `output.codeSplitting: false` 内联所有动态导入。
 
-上述压缩和 Tree-shaking 配置也适用于 Nasti 2.9。**2.10 的手动分包改为 `output.codeSplitting: { groups: [...] }`，从旧配置迁移时不要继续使用 `advancedChunks`**；本例无需手动分包，保留默认自动分包即可。
+上述压缩和 Tree-shaking 配置也适用于 Nasti 2.9–2.10。**3.x 的手动分包使用 `output.codeSplitting: { groups: [...] }`，从旧配置迁移时不要继续使用 `advancedChunks`**；本例无需手动分包，保留默认自动分包即可。
 
 运行消费应用的 `pnpm build`，检查 `apps/demo/dist/client` 的客户端文件；不要把 `dist/server` 加入浏览器体积。`optimizeDeps` 和开发服务器请求数不能证明生产 Tree-shaking 生效。Demo 为了展示目录会使用全部组件和多种风格，本来就不是最小消费应用。
 
-参考：[Nasti 官方 README 的生产构建章节](https://github.com/zixiao-labs/Nasti)。本例同时对照了实际安装的 2.10.1 README。
+参考：[Nasti 3.0 迁移指南](https://github.com/zixiao-labs/Nasti/blob/v3.0.1/MIGRATION_3.0.md)及 [Nasti 官方 README 的生产构建章节](https://github.com/zixiao-labs/Nasti)。
 
 ## 4. Vite 配置
 

@@ -15,7 +15,12 @@ import {
 } from '@zixiao-labs/ui-kits-solid'
 import type { CardProps, SurfaceProps } from '@zixiao-labs/ui-kits-solid'
 import { PatternBackground } from '@zixiao-labs/ui-kits-solid/patterns'
-import { createTheme, themePresets, zixiaoDarkColors } from '@zixiao-labs/ui-kits-solid/theme'
+import {
+  createFontTokens,
+  createTheme,
+  themePresets,
+  zixiaoDarkColors,
+} from '@zixiao-labs/ui-kits-solid/theme'
 
 const options = [{ id: 'solid', label: 'Solid workspace' }]
 const card: CardProps = { variant: 'command-palette' }
@@ -35,7 +40,9 @@ export function Sample() {
       })}
     >
       <Card {...card}>
-        <Button>Solid tarball consumer</Button>
+        <Button style={createFontTokens({ displayFontFamily: 'serif' })}>
+          Solid tarball consumer
+        </Button>
       </Card>
       <TextField label="Project" name="project" defaultValue="Packed workspace" />
       <NumberField label="Members" defaultValue={4} minValue={1} maxValue={10} />

@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ArrowRotateLeft, Check, Copy, Palette } from '@gravity-ui/icons'
 import {
+  createFontTokens,
   createTheme,
   isFontFamily,
   themePresets,
   themeToCSS,
 } from '@zixiao-labs/ui-kits-react/theme'
+import { fontFileTypes } from './local-font'
+import type { useLocalFont } from './local-font'
 import { getThemeOptions, isZixiaoTheme, useTheme } from './theme'
 
 function SeedInput({
@@ -101,6 +104,44 @@ function FontInput({
   )
 }
 
+function FontFileInput({ label, font }: { label: string; font: ReturnType<typeof useLocalFont> }) {
+  const id = `font-file-${label}`
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <div className="font-field font-file">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        ref={input}
+        type="file"
+        accept={fontFileTypes}
+        aria-invalid={Boolean(font.error)}
+        aria-describedby={`theme-font-file-help ${id}-status`}
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0]
+          if (file) font.setFile(file)
+          // Allow selecting the same file again after an edit or a failed load.
+          event.currentTarget.value = ''
+        }}
+      />
+      <output id={`${id}-status`} className={font.error ? 'seed-error' : undefined}>
+        {font.name && `${font.name} · ${font.error ?? (font.loading ? '正在加载…' : '已应用')}`}
+      </output>
+      {font.name && (
+        <button
+          type="button"
+          onClick={() => {
+            font.setFile(undefined)
+            input.current?.focus()
+          }}
+        >
+          移除{label}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function cssBlock(selector: string, tokens: Record<string, string>) {
   return `${selector} {\n${Object.entries(tokens)
     .map(([key, value]) => `  ${key}: ${value};`)
@@ -108,16 +149,12 @@ function cssBlock(selector: string, tokens: Record<string, string>) {
 }
 
 export function ThemePanel() {
-  const { settings, update, reset, storageError } = useTheme()
+  const { settings, update, reset, storageError, bodyFontFile, displayFontFile } = useTheme()
   const [copy, setCopy] = useState<{ code: string; state: 'copied' | 'error' } | null>(null)
   const [tailwind, setTailwind] = useState(false)
   const options = getThemeOptions(settings)
   const selector = '[data-zx-theme="custom"]'
-  const fontTokens = Object.fromEntries(
-    Object.entries(createTheme(options)).filter(
-      ([key]) => key === '--zx-font' || key === '--zx-font-display',
-    ),
-  )
+  const fontTokens = createFontTokens(options)
   const overrides = settings.customized
     ? themeToCSS(options)
     : (Object.keys(fontTokens).length ? cssBlock(selector, fontTokens) : '') +
@@ -242,6 +279,12 @@ ${overrides}`
             value={settings.displayFontFamily}
             onChange={(displayFontFamily) => update({ displayFontFamily })}
           />
+          <p id="theme-font-file-help">
+            本地文件优先于字体栈（WOFF2、WOFF、TTF、OTF，最多 32
+            MiB）。仅在当前页面预览，不上传、不保存，也不会写入导出代码。
+          </p>
+          <FontFileInput label="正文字体文件" font={bodyFontFile} />
+          <FontFileInput label="标题字体文件" font={displayFontFile} />
         </details>
         <div className="tonal-preview" aria-label="自动生成的色调表面">
           <span />

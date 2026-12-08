@@ -2,6 +2,10 @@
 
 本文件记录 npm 包 `@zixiao-labs/ui-kits-react` 的版本变更。
 
+## 未发布
+
+- `/theme` 新增 `createFontTokens`，只覆盖正文和标题字体，不改变原生风格的颜色与圆角。
+
 ## [0.3.0](docs/releases/react-v0.3.0.md)
 
 ### 新增
