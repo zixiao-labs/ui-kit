@@ -455,10 +455,10 @@ OTP 的跨浏览器裁切回归可单独运行：先执行 `pnpm exec playwright
 
 ## Nasti 注意事项
 
-保持 TanStack runtime/compiler 固定版本配套。`@tanstack/start-plugin-core@1.171.55` 是当前 Nasti 集成所需的编译协议依赖，不单独升级，也不额外添加 `tanstackRouter()`。
+保持 TanStack 运行时与编译器的固定版本配套，版本矩阵见 [Nasti 3 配置](docs/tree-shaking.md#3-nasti-3-配置)。`@tanstack/start-plugin-core` 是原生 Start 集成所需的编译协议依赖，不单独升级，也不额外添加 `tanstackRouter()`。
 
 Demo 的 `nasti.config.ts` 为 Adobe 的公开 ESM 入口设置了解析桥接：Nasti 2.9.0 默认按子路径分别预打包，会重复实例化 React Aria 的 collection/focus 等 context，导致集合 hydration 报错。桥接通过实际安装路径解析，限于 Demo，不修改上游依赖或组件 API；不能用 Start 不支持的 `bundledDev` 替代。升级 Nasti 后应重跑集合、嵌套弹层与焦点恢复回归，再评估是否删除此桥接。
 
 构建输出位于 `apps/demo/dist/client/` 和 `apps/demo/dist/server/server.mjs`。部署时仅公开 `dist/client/`，不要把整个 `dist/` 作为静态目录。服务端导出 `{ fetch(request) }`，需根据部署平台适配。
 
-更多限制见 [Nasti native integration guide](https://github.com/zixiao-labs/Nasti/blob/v2.9.0/playground/tanstack-react/README.md)。
+更多限制见 [Nasti native integration guide](https://github.com/zixiao-labs/Nasti/blob/v3.0.1/playground/tanstack-react/README.md)。
