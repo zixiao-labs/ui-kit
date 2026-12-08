@@ -13,7 +13,7 @@ pnpm install
 pnpm dev
 ```
 
-演示应用沿用 **Nasti + TanStack React Start**，不额外引入 Vite。框架与编译依赖放在应用包内；Lightning 测试运行器和 Oxc 工具放在 workspace 根目录。
+演示应用使用 **Nasti 3.0.1 + TanStack React Start**，不额外引入 Vite。框架与编译依赖放在应用包内；Lightning 3.2.2 测试运行器和 Oxc 工具放在 workspace 根目录。
 
 Solid 版本使用独立的 **Nasti + SolidJS SPA**，运行 `pnpm dev:solid`；`pnpm build:solid` 构建 Solid 组件包与 demo，`pnpm preview:solid` 预览生产版本。原有 `pnpm dev` 仍启动 React 工作台。
 
@@ -235,17 +235,30 @@ themeToCSS(optimized) // 同时导出浅色、优化深色两个作用域
 
 #### 自定义字体
 
-```tsx
-const tokens = createTheme({
-  ...themePresets.danluFeilong,
-  fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif',
-  displayFontFamily: '"Noto Serif SC", "Songti SC", serif',
-})
+React 和 Solid 的 `/theme` 都提供 `createFontTokens`，只覆盖字体，不重新生成配色或圆角。应用可先声明自己的字体文件：
+
+```css
+@font-face {
+  font-family: 'Project Sans';
+  src: url('/fonts/project-sans.woff2') format('woff2');
+  font-display: swap;
+}
 ```
 
-`fontFamily` 控制正文和控件，`displayFontFamily` 控制标题；只提供正文字体时，标题也跟随它。两个选项均省略时不输出字体 token，保留风格原生字体。参数是最长 512 字符的字体名称列表，不接受任意 CSS 声明、`url()` 或 `var()`；非法值抛出 `TypeError`。字体文件应由应用自行通过 `@font-face` 等方式加载，库不会请求外部字体。
+```tsx
+import { createFontTokens } from '@zixiao-labs/ui-kits-react/theme'
+// Solid: 从 @zixiao-labs/ui-kits-solid/theme 导入同一个 API。
 
-Demo 的「自定义字体」可分别输入两个字体栈，留空恢复相应默认值；字体可独立于自定义配色使用，并参与本地保存、CSS 导出、同风格预览和浮层同步。新的嵌套风格仍保留自己的字体，不被外层设置穿透。
+const fonts = createFontTokens({
+  fontFamily: '"Project Sans", "PingFang SC", sans-serif',
+  displayFontFamily: '"Noto Serif SC", "Songti SC", serif',
+})
+// <section data-zx-style="hepo" style={fonts}>...</section>
+```
+
+`fontFamily` 控制正文和控件，`displayFontFamily` 控制标题；只提供正文字体时，标题也跟随它。两个选项均省略时保留风格原生字体。参数是最长 512 字符的字体名称列表，不接受任意 CSS 声明、`url()` 或 `var()`；非法值抛出 `TypeError`。库不代管、不下载字体。需要同时自定义配色时，把相同的字体选项传给 `createTheme` 或 `themeToCSS`。
+
+React Demo 的「主题设置 → 自定义字体」可分别输入正文和标题字体栈，设置会本地保存并可导出 CSS。也可分别选择电脑上的 WOFF2、WOFF、TTF 或 OTF 文件（每个最多 32 MiB）实时预览；移除文件后回到设置的字体栈。文件不上传、不保存，刷新后需重新选择，复制 CSS 和示例代码时也不会包含临时字体。显式切换为其他风格的预览仍保留该风格的原生字体。
 
 #### Tailwind CSS v4
 
@@ -322,7 +335,7 @@ import '@zixiao-labs/ui-kits-react/patterns.css'
 
 只导入使用的组件、基础层和所选主题；动态配色、纹路与独立玻璃容器分开引入。需要更细粒度的 CSS 时可使用 `/css/foundation.css` 等组件族入口。**JS Tree-shaking 不会自动删除完整 CSS 中的未使用样式；动态分包不等于从总产物移除。**
 
-完整示例、边界与验证方法见 [Tree-shaking 指引](docs/tree-shaking.md)，包含 **Nasti 2.10.1（兼容 2.9 的基本配置）、Vite 8（及 Vite 5–7 的配置差异）**、可选依赖与 SSR、CSS 按需加载，以及 tarball 消费构建回归。
+完整示例、边界与验证方法见 [Tree-shaking 指引](docs/tree-shaking.md)，包含 **Nasti 3、Vite 8（及 Vite 5–7 的配置差异）**、可选依赖与 SSR、CSS 按需加载，以及 tarball 消费构建回归。
 
 新增设计语言时，在自己的 CSS 中为 `[data-zx-style="你的风格"]` 实现 `--zx-*`，需要明暗配色时再增加同作用域的 `data-zx-color-mode` 规则：
 
@@ -442,10 +455,10 @@ OTP 的跨浏览器裁切回归可单独运行：先执行 `pnpm exec playwright
 
 ## Nasti 注意事项
 
-保持 TanStack runtime/compiler 固定版本配套。`@tanstack/start-plugin-core@1.171.55` 是当前 Nasti 集成所需的编译协议依赖，不单独升级，也不额外添加 `tanstackRouter()`。
+保持 TanStack 运行时与编译器的固定版本配套，版本矩阵见 [Nasti 3 配置](docs/tree-shaking.md#3-nasti-3-配置)。`@tanstack/start-plugin-core` 是原生 Start 集成所需的编译协议依赖，不单独升级，也不额外添加 `tanstackRouter()`。
 
 Demo 的 `nasti.config.ts` 为 Adobe 的公开 ESM 入口设置了解析桥接：Nasti 2.9.0 默认按子路径分别预打包，会重复实例化 React Aria 的 collection/focus 等 context，导致集合 hydration 报错。桥接通过实际安装路径解析，限于 Demo，不修改上游依赖或组件 API；不能用 Start 不支持的 `bundledDev` 替代。升级 Nasti 后应重跑集合、嵌套弹层与焦点恢复回归，再评估是否删除此桥接。
 
 构建输出位于 `apps/demo/dist/client/` 和 `apps/demo/dist/server/server.mjs`。部署时仅公开 `dist/client/`，不要把整个 `dist/` 作为静态目录。服务端导出 `{ fetch(request) }`，需根据部署平台适配。
 
-更多限制见 [Nasti native integration guide](https://github.com/zixiao-labs/Nasti/blob/v2.9.0/playground/tanstack-react/README.md)。
+更多限制见 [Nasti native integration guide](https://github.com/zixiao-labs/Nasti/blob/v3.0.1/playground/tanstack-react/README.md)。

@@ -42,7 +42,7 @@ function indentCode(code: string) {
 }
 
 export function EffectPlayground({ component }: { component: 'Button' | 'Card' | 'Surface' }) {
-  const { dark, sampleStyle, settings } = useTheme()
+  const { dark, sampleStyle, settings, localFonts } = useTheme()
   const [effects, setEffects] = useState<SurfaceEffects>({})
   const [mode, setMode] = useState('auto')
   const [pattern, setPattern] = useState<BackgroundPattern | undefined>()
@@ -53,7 +53,7 @@ export function EffectPlayground({ component }: { component: 'Button' | 'Card' |
   const [loading, setLoading] = useState(false)
   const [copyResult, setCopyResult] = useState<{ code: string; message: string } | null>(null)
   const isDark = mode === 'auto' ? dark : mode === 'dark'
-  const themePreview = getThemePreview(settings, isDark)
+  const themePreview = getThemePreview(settings, isDark, localFonts)
   const previewStyle =
     settings.preview === 'inherit' || settings.preview === settings.style
       ? themePreview.tokens

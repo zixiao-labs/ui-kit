@@ -6,7 +6,8 @@ allowBuilds:
   '@vgpu/adapter-node': false
   webgpu: false
 minimumReleaseAgeExclude:
-  - '@nasti-toolchain/nasti@2.10.1'
+  - '@lightning-js/lightning@3.2.2'
+  - '@nasti-toolchain/nasti@3.0.1'
 permissions:
   '@tanstack/react-router':
     skills: true

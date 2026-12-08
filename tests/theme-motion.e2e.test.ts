@@ -5,6 +5,21 @@ import { contrastRatio, createTheme } from '../packages/react/src/theme'
 import { startDemo } from './dev-server'
 import { chooseDemoSelect, demoSelectValue } from './select-helpers'
 
+// Synthetic WOFF with only .notdef and "A" glyphs. No installed font or network dependency.
+const previewFont = Buffer.from(
+  `d09GRgABAAAAAAJYAAoAAAAAAoQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAAC4AAABgRSFEXWNt
+YXAAAAGcAAAAKQAAADQADACUZ2x5ZgAAAdAAAAAYAAAAGBjLI8loZWFkAAAA9AAAADYAAAA2WeGknGhoZWEAAAEs
+AAAAHwAAACQFogIKaG10eAAAAZQAAAAGAAAABgLQAABsb2NhAAAByAAAAAYAAAAGAAwAAG1heHAAAAFMAAAAFgAA
+ACAABAAFbmFtZQAAAegAAABfAAAAeDTpaT5wb3N0AAACSAAAAA8AAAAmACgAAAABAAAAAQAAur2rbV8PPPUAAwPo
+AAAAAHwlsIAAAAAAfCWwgABQAAACMAK8AAAAAwACAAAAAAAAeJxjYGRgYFb4b8HAwNTAEMAQwGTAABRBAYwARv8C
+sgB4nGNgZGBgYGJgZgDRIBYaAAAA+QAKAAB4nGNgZmpgnMDAysDCQBgwInPsgQBIOTI4Miv8t2BgYFZgOIGmXoGB
+AQDP5wUEAAACgAAAAFAAAHicY2BgYGJgYGAGYhEgyQimWRgUgDQLEIL4jv//Q8j/B8B8BgBSlwadAAAAAAAAAAAM
+AAAAAQBQAAACMAK8AAIAADMTE1Dw8AK8/UR4nC2IMQqAMBAEJ1EQG+0sxUeI7xB/YHFKwOow0ed7CS7sMjtAzYIj
+x9GXzfE09ipc3ZoZGX72dMyrSgryTEd476iyyRmvXVlRhESwfZg4jF5uYvGb9TS+2NEPAhAStgB4nGNgYsAPQPIq
+AACeACkA`,
+  'base64',
+)
+
 let app: Awaited<ReturnType<typeof startDemo>>
 let browser: Browser
 let page: Page
@@ -282,6 +297,73 @@ test('customizes both font roles without recoloring native styles, persists, exp
   await expect.poll(() => page.locator('html').getAttribute('data-zx-style')).toBe('clean')
   expect(await token('html', '--zx-font')).not.toContain('color:')
   expect(await token('html', '--zx-font-display')).not.toContain('url(')
+})
+
+test('previews real local font files independently of saved stacks and copied code', async () => {
+  const roles = () =>
+    page.evaluate(() =>
+      Array.from(document.fonts)
+        .filter((face) => face.family.startsWith('zx-preview-font-') && face.status === 'loaded')
+        .map((face) => face.family),
+    )
+  const preview = '[data-testid="preview"]'
+  const nativeAccent = await token('html', '--zx-accent')
+  await page.getByText('自定义字体', { exact: true }).click()
+  const bodyFile = page.getByLabel('正文字体文件', { exact: true })
+  const titleFile = page.getByLabel('标题字体文件', { exact: true })
+  await bodyFile.setInputFiles({ name: 'body.woff', mimeType: 'font/woff', buffer: previewFont })
+  await expect.poll(roles).toHaveLength(1)
+  const [body] = await roles()
+  await expect.poll(() => token(preview, '--zx-font')).toContain(body)
+  expect(await token(preview, '--zx-font-display')).toContain(body)
+  expect(
+    await page
+      .getByRole('button', { name: '触发交互', exact: true })
+      .evaluate((button) => getComputedStyle(button).fontFamily),
+  ).toContain(body)
+
+  await titleFile.setInputFiles({ name: 'title.woff', mimeType: 'font/woff', buffer: previewFont })
+  await expect.poll(roles).toHaveLength(2)
+  const title = (await roles()).find((family) => family !== body)!
+  await expect.poll(() => token(preview, '--zx-font-display')).toContain(title)
+  expect(
+    await page.locator('h1').evaluate((heading) => getComputedStyle(heading).fontFamily),
+  ).toContain(title)
+  expect(await token('html', '--zx-accent')).toBe(nativeAccent)
+
+  await chooseDemoSelect(page, '设计风格', 'hepo')
+  expect(await token(preview, '--zx-font')).not.toContain(body)
+  expect(await token(preview, '--zx-font-display')).not.toContain(title)
+  await chooseDemoSelect(page, '设计风格', 'clean')
+  expect(await token(preview, '--zx-font')).toContain(body)
+  expect(await page.getByLabel('当前组件代码', { exact: true }).textContent()).not.toMatch(
+    /zx-preview-font|style=\{undefined\}/,
+  )
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: '复制主题 CSS', exact: true }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toMatch(
+    /zx-preview-font|(?:body|title)\.woff/,
+  )
+
+  await page.getByRole('button', { name: '移除标题字体文件', exact: true }).click()
+  await expect.poll(roles).toEqual([body])
+  await expect.poll(() => token(preview, '--zx-font-display')).toContain(body)
+  await titleFile.setInputFiles({
+    name: 'broken.woff',
+    mimeType: 'font/woff',
+    buffer: Buffer.from('invalid font'),
+  })
+  await page.getByText(/无法加载此字体/).waitFor()
+  expect(await titleFile.getAttribute('aria-invalid')).toBe('true')
+  expect(await roles()).toEqual([body])
+
+  await page.getByRole('button', { name: '恢复默认主题', exact: true }).click()
+  await expect.poll(roles).toEqual([])
+  await expect.poll(() => token(preview, '--zx-font')).not.toContain(body)
+  await bodyFile.setInputFiles({ name: 'body.woff', mimeType: 'font/woff', buffer: previewFont })
+  await expect.poll(roles).toHaveLength(1)
+  await page.reload()
+  await expect.poll(roles).toEqual([])
 })
 
 test('defaults to the system theme and updates every preview and custom token live', async () => {

@@ -54,7 +54,7 @@
 
 未使用的可选入口没有增加字节，未使用时产物不包含纹路、Liquid Glass React 或 Material Color Utilities。此检查保留当前已有的 GPU 动态 chunk，不声称省略 `effects` props 就可完全删除后端。
 
-完整 **Nasti 2.10.1（含 2.9 基本配置兼容说明）/ Vite 8 / Vite 5–7** 配置、CSS 按需导入、动态分包与 Tree-shaking 的区别、生产体积检查步骤见 [Tree-shaking 指引](tree-shaking.md)。
+当前 Nasti / Vite 配置、CSS 按需导入、动态分包与 Tree-shaking 的区别、生产体积检查步骤见 [Tree-shaking 指引](tree-shaking.md)。以下验证记录保留当时的工具链版本。
 
 ## Unslop 自检
 

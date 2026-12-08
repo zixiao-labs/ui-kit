@@ -86,12 +86,12 @@ function Home() {
       .includes(query.toLowerCase().trim()),
   )
   const code = `import type { ReactNode } from 'react'
-${previewStyle && previewImport ? `${previewImport.trim()}\n` : ''}${active.code}
+${previewImport ? `${previewImport.trim()}\n` : ''}${active.code}
 
 // 用此作用域包裹上方组件 JSX；不改变组件的状态与行为
 export function ThemedScope({ children }: { children: ReactNode }) {
   return (
-    <div data-zx-style="${sampleStyle.id}" data-zx-color-mode="${dark ? 'dark' : 'light'}"${previewStyle ? `\n      style={${previewExpression}}` : ''}>
+    <div data-zx-style="${sampleStyle.id}" data-zx-color-mode="${dark ? 'dark' : 'light'}"${previewExpression ? `\n      style={${previewExpression}}` : ''}>
       {children}
     </div>
   )

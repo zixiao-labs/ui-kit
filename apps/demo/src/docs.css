@@ -588,6 +588,20 @@ h1 {
 .font-field > input[aria-invalid='true'] {
   border-color: var(--zx-error);
 }
+.font-file > input {
+  font: inherit;
+}
+.font-file > output {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.font-file > button {
+  min-height: 44px;
+  padding-inline: 8px;
+  color: var(--zx-text);
+  font: inherit;
+}
 .seed-field {
   margin-top: 16px;
 }

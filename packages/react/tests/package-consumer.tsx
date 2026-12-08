@@ -17,6 +17,7 @@ import type {
   SurfaceProps,
 } from '@zixiao-labs/ui-kits-react'
 import {
+  createFontTokens,
   createTheme,
   themePresets,
   themeToCSS,
@@ -61,6 +62,11 @@ export const sample = (
 )
 
 export const css = themeToCSS(options)
+export const fontSample = (
+  <section data-zx-style="hepo" style={createFontTokens({ fontFamily: 'serif' })}>
+    <Button>Native colors with a custom font</Button>
+  </section>
+)
 export const optionalSample = (
   <PatternBackground pattern="yunlei">
     <LiquidGlassSurface>

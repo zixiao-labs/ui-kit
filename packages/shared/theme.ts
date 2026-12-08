@@ -5,15 +5,18 @@ export interface ThemeColors {
   secondary: string
 }
 
-export interface ThemeOptions {
+/** CSS font-family lists. Load licensed font files in the consuming application. */
+export interface FontOptions {
+  fontFamily?: string
+  displayFontFamily?: string
+}
+
+export interface ThemeOptions extends FontOptions {
   primary?: string
   secondary?: string
   radius?: number
   /** Optional exact fills used only in dark mode; tonal roles still derive from HCT. */
   darkColors?: ThemeColors
-  /** CSS font-family lists. Load licensed font files in the consuming application. */
-  fontFamily?: string
-  displayFontFamily?: string
 }
 export const brandTheme = { primary: '#8b5cf6', secondary: '#fcd34d', radius: 12 } as const
 export const zixiaoDarkColors = { primary: '#422256', secondary: '#d7a547' } as const
@@ -47,6 +50,21 @@ export function isFontFamily(value: unknown): value is string {
   )
 }
 
+/** Override typography without generating a palette or changing the native style. */
+export function createFontTokens({
+  fontFamily,
+  displayFontFamily = fontFamily,
+}: FontOptions = {}): Record<`--zx-font${string}`, string> {
+  for (const font of [fontFamily, displayFontFamily]) {
+    if (font !== undefined && !isFontFamily(font))
+      throw new TypeError('Theme fonts must be CSS font-family lists of at most 512 characters.')
+  }
+  return {
+    ...(fontFamily ? { '--zx-font': fontFamily.trim() } : {}),
+    ...(displayFontFamily ? { '--zx-font-display': displayFontFamily.trim() } : {}),
+  }
+}
+
 export function contrastRatio(a: string, b: string) {
   function luminance(hex: string) {
     const channels = [1, 3, 5].map((offset) => {
@@ -70,7 +88,7 @@ export function createTheme(
   options: ThemeOptions = {},
   dark = false,
 ): Record<`--zx-${string}`, string> {
-  const { radius = 12, fontFamily, displayFontFamily, darkColors } = options
+  const { radius = 12, darkColors } = options
   if (
     ![options.primary ?? brandTheme.primary, options.secondary ?? brandTheme.secondary].every(
       (color) => hexPattern.test(color),
@@ -81,10 +99,7 @@ export function createTheme(
   }
   if (!Number.isFinite(radius) || radius < 0 || radius > 32)
     throw new RangeError('Theme radius must be between 0 and 32.')
-  for (const font of [fontFamily, displayFontFamily]) {
-    if (font !== undefined && !isFontFamily(font))
-      throw new TypeError('Theme fonts must be CSS font-family lists of at most 512 characters.')
-  }
+  const fonts = createFontTokens(options)
   const { primary = brandTheme.primary, secondary = brandTheme.secondary } =
     dark && darkColors ? darkColors : options
   const seed = Hct.fromInt(argbFromHex(primary))
@@ -118,12 +133,7 @@ export function createTheme(
     '--zx-radius-sm': `${Math.max(4, radius - 4)}px`,
     '--zx-radius-md': `${radius}px`,
     '--zx-radius-lg': `${radius + 4}px`,
-    ...(fontFamily ? { '--zx-font': fontFamily.trim() } : {}),
-    ...(displayFontFamily
-      ? { '--zx-font-display': displayFontFamily.trim() }
-      : fontFamily
-        ? { '--zx-font-display': fontFamily.trim() }
-        : {}),
+    ...fonts,
   }
 }
 

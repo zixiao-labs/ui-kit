@@ -88,6 +88,8 @@ createTheme({ ...themePresets.zixiao, darkColors: zixiaoDarkColors }, true)
 
 正文字体会用于控件；只传 `fontFamily` 时标题跟随正文，均省略时保留风格默认值。字体栈限 512 字符，不接受 CSS 声明、`url()` 或 `var()`；字体文件需由应用自行加载。`themeToCSS(options)` 同时输出明暗 token 和字体，静态使用需加 `data-zx-theme="custom"`。
 
+只换字体时，从 `/theme` 导入 `createFontTokens`，将 `createFontTokens({ fontFamily: '"Project Sans", sans-serif' })` 作为主题作用域的 `style`。它不生成配色和圆角；如需使用自己的字体文件，请在应用 CSS 中用 `@font-face` 声明同名字体。
+
 Tailwind v4 用户可在**经过 Tailwind 编译**的应用 CSS 中导入可选桥接：
 
 ```css
@@ -135,7 +137,7 @@ Glisse 只在启用后初始化。SSR、加载失败、强制颜色或要求降�
 - 普通 Button 可进一步只加载 `/css/foundation.css` + 主题；玻璃加载 `/css/glass.css`，阴影、倾斜与背光加载 `/css/effects.css`，组件过渡需要 `/css/motion.css`。其他组件族源样式也从 `/css/*.css` 导出，复杂组合建议使用基础全量层。
 - CSS 显式导入是副作用，不会因组件未使用自动裁剪；保留包的 `sideEffects: ["**/*.css"]`。
 - 省略 `effects` 不保证打包器移除 Glisse 或 GPU 后端的动态 chunk；动态分包节省首屏下载，不保证减小所有输出的总和。
-- Nasti 2.9–2.10 / Vite 8 在 `build.rolldownOptions` 配置 `treeshake: true`；Vite 5–7 对应 `build.rollupOptions`。保持生产压缩开启，不以开发预打包大小判断结果。
+- Nasti 3（或 2.9–2.10）/ Vite 8 在 `build.rolldownOptions` 配置 `treeshake: true`；Vite 5–7 对应 `build.rollupOptions`。保持生产压缩开启，不以开发预打包大小判断结果。
 
 workspace 的 `docs/tree-shaking.md` 包含完整 Nasti / Vite 配置、延迟加载示例与生产验证步骤。
 

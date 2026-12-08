@@ -2,17 +2,20 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from '@lightning-js/lightning'
 import {
+  createFontTokens,
   createTheme,
   themePresets,
   themeToCSS,
   zixiaoDarkColors,
 } from '../packages/solid/src/theme'
 import {
+  createFontTokens as reactFontTokens,
   createTheme as reactTheme,
   themePresets as reactPresets,
 } from '../packages/react/src/theme'
 
-test('Solid and React share the exact HCT implementation rather than forked palettes', () => {
+test('Solid and React share the exact palette and typography implementations', () => {
+  expect(createFontTokens).toBe(reactFontTokens)
   expect(createTheme).toBe(reactTheme)
   expect(themePresets).toBe(reactPresets)
   expect(createTheme()['--zx-accent']).toBe('#8b5cf6')

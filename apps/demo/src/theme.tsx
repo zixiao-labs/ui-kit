@@ -10,12 +10,14 @@ import type { Context, CSSProperties, ReactNode } from 'react'
 import type {} from '@nasti-toolchain/nasti/client'
 import {
   brandTheme,
+  createFontTokens,
   createTheme,
   isFontFamily,
   zixiaoDarkColors,
 } from '@zixiao-labs/ui-kits-react/theme'
-import type { ThemeOptions } from '@zixiao-labs/ui-kits-react/theme'
+import type { FontOptions, ThemeOptions } from '@zixiao-labs/ui-kits-react/theme'
 import { isStyleName, styleOptions, type StyleName } from './style-options'
+import { useLocalFont } from './local-font'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
@@ -98,23 +100,49 @@ export function getThemeOptions(settings: ThemeSettings): ThemeOptions {
   }
 }
 
-export function getThemePreview(settings: ThemeSettings, dark: boolean) {
+export function getThemePreview(
+  settings: ThemeSettings,
+  dark: boolean,
+  localFonts: FontOptions = {},
+) {
   const customColors =
     settings.customized || (dark && settings.darkOptimized && isZixiaoTheme(settings))
   const options = getThemeOptions(settings)
-  const generated = createTheme(options, dark)
-  const fonts = Object.fromEntries(
-    Object.entries(generated).filter(([key]) => key === '--zx-font' || key === '--zx-font-display'),
-  )
-  const tokens = customColors ? generated : Object.keys(fonts).length ? fonts : undefined
+  const fonts = createFontTokens(options)
+  const portable = customColors
+    ? createTheme(options, dark)
+    : Object.keys(fonts).length
+      ? fonts
+      : undefined
+  const body = localFonts.fontFamily
+  const display = localFonts.displayFontFamily
+  // Temporary faces precede the configured fallback stacks and never enter copied code.
+  const systemStack = 'system-ui, sans-serif'
+  const bodyStack = body ? `${body}, ${fonts['--zx-font'] ?? systemStack}` : undefined
+  const displayFallback = settings.displayFontFamily
+    ? fonts['--zx-font-display']
+    : (bodyStack ?? fonts['--zx-font-display'])
+  const displayStack = display
+    ? `${display}, ${displayFallback ?? systemStack}`
+    : settings.displayFontFamily
+      ? undefined
+      : bodyStack
+  const tokens =
+    bodyStack || displayStack
+      ? {
+          ...portable,
+          ...(bodyStack ? { '--zx-font': bodyStack } : {}),
+          ...(displayStack ? { '--zx-font-display': displayStack } : {}),
+        }
+      : portable
   return {
     tokens,
-    expression: tokens
+    expression: portable
       ? customColors
         ? `createTheme(${JSON.stringify(options)}, ${dark})`
-        : `${JSON.stringify(tokens)} as CSSProperties`
+        : `${JSON.stringify(portable)} as CSSProperties`
       : undefined,
-    import: tokens
+    import: portable
       ? customColors
         ? "\nimport { createTheme } from '@zixiao-labs/ui-kits-react/theme'"
         : "\nimport type { CSSProperties } from 'react'"
@@ -146,6 +174,9 @@ interface ThemeState {
   previewStyle: CSSProperties | undefined
   previewExpression: string | undefined
   previewImport: string
+  localFonts: FontOptions
+  bodyFontFile: ReturnType<typeof useLocalFont>
+  displayFontFile: ReturnType<typeof useLocalFont>
   storageError: boolean
 }
 
@@ -158,9 +189,20 @@ if (import.meta.hot) import.meta.hot.data.themeContext = ThemeContext
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState(defaults)
   const [storageError, setStorageError] = useState(false)
+  const bodyFontFile = useLocalFont()
+  const displayFontFile = useLocalFont()
+  const body = bodyFontFile.family
+  const display = displayFontFile.family
+  const localFonts = useMemo<FontOptions>(
+    () => ({ fontFamily: body, displayFontFamily: display }),
+    [body, display],
+  )
   const systemDark = useSyncExternalStore(subscribeToSystemTheme, getSystemDark, getServerDark)
   const dark = settings.mode === 'system' ? systemDark : settings.mode === 'dark'
-  const themePreview = useMemo(() => getThemePreview(settings, dark), [settings, dark])
+  const themePreview = useMemo(
+    () => getThemePreview(settings, dark, localFonts),
+    [settings, dark, localFonts],
+  )
   const { tokens } = themePreview
   // Browser-only storage is intentionally hydrated after the matching SSR render.
   /* oxlint-disable react/set-state-in-effect */
@@ -187,6 +229,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [dark, tokens, settings.style])
   const value = useMemo<ThemeState>(() => {
+    const useOverrides = settings.preview === 'inherit' || settings.preview === settings.style
     const save = (next: ThemeSettings) => {
       setSettings(next)
       try {
@@ -211,19 +254,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
           customized: false,
         })
       },
-      reset: () => save(defaults),
+      reset: () => {
+        save(defaults)
+        bodyFontFile.setFile(undefined)
+        displayFontFile.setFile(undefined)
+      },
       sampleStyle: styleOptions.find(
         (item) => item.id === (settings.preview === 'inherit' ? settings.style : settings.preview),
       )!,
-      previewStyle:
-        settings.preview === 'inherit' || settings.preview === settings.style
-          ? (tokens as CSSProperties | undefined)
-          : undefined,
-      previewExpression: themePreview.expression,
-      previewImport: themePreview.import,
+      previewStyle: useOverrides ? (tokens as CSSProperties | undefined) : undefined,
+      previewExpression: useOverrides ? themePreview.expression : undefined,
+      previewImport: useOverrides ? themePreview.import : '',
+      localFonts,
+      bodyFontFile,
+      displayFontFile,
       storageError,
     }
-  }, [settings, dark, tokens, storageError, themePreview])
+  }, [
+    settings,
+    dark,
+    tokens,
+    storageError,
+    themePreview,
+    localFonts,
+    bodyFontFile,
+    displayFontFile,
+  ])
   return <ThemeContext value={value}>{children}</ThemeContext>
 }
 

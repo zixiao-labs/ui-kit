@@ -3,6 +3,7 @@ import { argbFromHex, Hct } from '@material/material-color-utilities'
 import {
   brandTheme,
   contrastRatio,
+  createFontTokens,
   createTheme,
   isFontFamily,
   themePresets,
@@ -181,4 +182,14 @@ test('accepts bounded CSS font stacks, preserves native type by default and expo
     expect(() => createTheme({ fontFamily })).toThrow(TypeError)
     expect(() => themeToCSS({ displayFontFamily: fontFamily })).toThrow(TypeError)
   }
+})
+
+test('overrides font roles without generating any palette or shape tokens', () => {
+  expect(createFontTokens()).toEqual({})
+  expect(createFontTokens({ fontFamily: '  "Local Sans", sans-serif ' })).toEqual({
+    '--zx-font': '"Local Sans", sans-serif',
+    '--zx-font-display': '"Local Sans", sans-serif',
+  })
+  expect(createFontTokens({ displayFontFamily: 'serif' })).toEqual({ '--zx-font-display': 'serif' })
+  expect(() => createFontTokens({ fontFamily: 'url(other)' })).toThrow(TypeError)
 })
