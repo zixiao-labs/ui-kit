@@ -1,0 +1,53 @@
+{
+  "name": "@zixiao-labs/ui-kits-vue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zixiao Laboratories UI Kits — native Vue VDOM and Vapor components.",
+  "files": [
+    "dist",
+    "styles"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/vue/src/index.d.ts",
+      "default": "./dist/vdom/index.js"
+    },
+    "./vapor": {
+      "types": "./dist/types/vue/src/index.d.ts",
+      "default": "./dist/vapor/index.js"
+    },
+    "./theme": {
+      "types": "./dist/types/vue/src/theme.d.ts",
+      "default": "./dist/vdom/theme.js"
+    },
+    "./styles.css": "./styles/styles.css",
+    "./base.css": "./styles/base.css",
+    "./tailwind.css": "./styles/tailwind.css",
+    "./css/*.css": "./styles/css/*.css",
+    "./themes/*.css": "./styles/themes/*.css"
+  },
+  "scripts": {
+    "prepare": "pnpm styles:generate",
+    "styles:generate": "node scripts/generate-styles.mjs",
+    "build": "pnpm styles:generate && node scripts/build.mjs && vue-tsc -p tsconfig.build.json && node scripts/finalize-types.mjs",
+    "prepack": "pnpm build",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "0.3.0"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "3.6.0-rc.18",
+    "rolldown": "1.4.0",
+    "typescript": "5.9.3",
+    "vue": "3.6.0-rc.18",
+    "vue-tsc": "3.4.1"
+  },
+  "peerDependencies": {
+    "vue": "3.6.0-rc.18"
+  }
+}

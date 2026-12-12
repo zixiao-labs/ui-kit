@@ -1,6 +1,6 @@
 # Zixiao Laboratories UI Kits
 
-`@zixiao-labs` 的多风格 React / SolidJS 组件库。**共享视觉契约，框架原生交互，多种视觉表达。**
+`@zixiao-labs` 的多风格 React / SolidJS / Vue 组件库。**共享视觉契约，框架原生交互，多种视觉表达。**
 
 Clean、Endfield 和鹤坡复用同一套完整组件实现。Minimal、Soft、Brutalist 保留在同一个主题机制中；后续风格继续复用组件行为，不复制组件实现。
 
@@ -17,6 +17,8 @@ pnpm dev
 
 Solid 版本使用独立的 **Nasti + SolidJS SPA**，运行 `pnpm dev:solid`；`pnpm build:solid` 构建 Solid 组件包与 demo，`pnpm preview:solid` 预览生产版本。原有 `pnpm dev` 仍启动 React 工作台。
 
+Vue 工作台使用 `pnpm dev:vue`（VDOM）或 `pnpm dev:vue:vapor`（原生 Vapor），`pnpm build:vue` 构建两个入口和两个演示产物。
+
 ## Workspace 包清单
 
 | 路径              | 包名                              | 职责                                             |
@@ -26,9 +28,11 @@ Solid 版本使用独立的 **Nasti + SolidJS SPA**，运行 `pnpm dev:solid`；
 | `apps/demo`       | `@zixiao-labs/ui-kits-demo`       | 多风格组件工作台，Nasti 开发与 SSR               |
 | `packages/solid`  | `@zixiao-labs/ui-kits-solid`      | 原生 Solid 组件、Kobalte 交互、共享样式          |
 | `apps/solid-demo` | `@zixiao-labs/ui-kits-solid-demo` | Solid 组件工作台，Nasti SPA                      |
+| `packages/vue`    | `@zixiao-labs/ui-kits-vue`        | Vue 原生组件，同一源码编译为 VDOM 与 Vapor       |
+| `apps/vue-demo`   | `@zixiao-labs/ui-kits-vue-demo`   | 两种渲染模式共用的交互工作台                     |
 | `packages/shared` | `@zixiao-labs/ui-kits-shared`     | 框架无关的主题、样式构建工具与工作台示例辅助代码 |
 
-React 包已准备公开发布，首个版本预设为 `0.1.0`；**配置完成不代表已经发布到 npm**。Solid、shared、demo 和根 workspace 仍为 `private`，Solid 暂不发布。内部依赖使用 `workspace:*`，组件包在 workspace 内通过源码 exports 交给 Nasti 编译。
+React 是唯一公开发布目标。Solid、Vue、shared、各 demo 和根 workspace 仍为 `private`。内部依赖使用 `workspace:*`；React、Solid 在 workspace 内使用源码入口，Vue demo 消费两种已编译的包入口。
 
 GitHub CI 覆盖 lint、格式、类型、单元测试、生产构建、tarball 消费及浏览器回归；`react-v<版本>` 标签触发完整 CI 后，通过 npm Trusted Publishing（OIDC，无 npm token）仅发布 React 包。首次建包、GitHub `npm` Environment 与 npm 绑定的手动步骤见 [发布指南](docs/publishing.md)。许可证为 MIT，版权署名 Zixiao Laboratories。
 
@@ -36,9 +40,13 @@ GitHub CI 覆盖 lint、格式、类型、单元测试、生产构建、tarball 
 
 ### SolidJS 版本
 
-Solid demo 提供 49 个真实可操作的目录条目，支持七套风格、明暗 / 跟随系统、主题持久化、深链接、代码与 CSS 复制、移动端目录，以及嵌套浮层主题隔离。使用 `class`、`createSignal`、Kobalte 原生属性，不在内部挂载 React。
+Solid demo 提供 52 个真实可操作的目录条目，支持七套风格、明暗 / 跟随系统、主题持久化、深链接、代码与 CSS 复制、移动端目录，以及嵌套浮层主题隔离。使用 `class`、`createSignal`、Kobalte 原生属性，不在内部挂载 React。
 
-当前不是 React 目录的完整对等版本：日期 / 颜色选择器、部分分组组件及 GPU / 液态玻璃增强尚未迁移，表格保留原生语义。详细 API、组件范围、构建消费与差异见 [Solid README](packages/solid/README.md)，视觉与交互验收见 [Solid 检查记录](docs/solid-review.md)。
+Solid 的分页窗口、选择器样式、分组复选、确认弹窗和多滑块以 React 为基准。日期 / 颜色选择器、Autocomplete 及 GPU / 液态玻璃增强仍仅在 React 提供，Solid 表格保留原生语义。详细范围见 [Solid README](packages/solid/README.md)。
+
+### Vue 版本
+
+Vue 首批包含 15 个组件，复用 React 的组件 CSS、主题与分页规则。根入口使用 VDOM，`/vapor` 使用 Vue 3.6 的直接 DOM 渲染，不依赖 VDOM 兼容层。Vapor 仍是 Vue 预发布能力，目前两个入口都锁定 `3.6.0-rc.18`。见 [Vue 用法与限制](packages/vue/README.md)及 [Unslop 验收记录](docs/vue-solid-review.md)。
 
 ### 组件包构建与导出
 

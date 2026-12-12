@@ -13,7 +13,8 @@ export function ButtonGroup(props: JSX.FieldsetHTMLAttributes<HTMLFieldSetElemen
 }
 export function AvatarGroup(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const [local, rest] = splitProps(props, ['class'])
-  return <div {...rest} class={cx('zx-avatar-group', local.class)} />
+  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+  return <div role="group" {...rest} class={cx('zx-avatar-group', local.class)} />
 }
 export function Kbd(props: JSX.HTMLAttributes<HTMLElement>) {
   const [local, rest] = splitProps(props, ['class'])
@@ -193,7 +194,10 @@ export interface ProgressProps extends JSX.HTMLAttributes<HTMLDivElement> {
   minValue?: number
   maxValue?: number
   isIndeterminate?: boolean
-  label: string
+  label?: string
+  valueLabel?: string
+  formatOptions?: Intl.NumberFormatOptions
+  locale?: string
 }
 function Progress(props: ProgressProps & { circle?: boolean; meter?: boolean }) {
   const [local, rest] = splitProps(props, [
@@ -202,6 +206,9 @@ function Progress(props: ProgressProps & { circle?: boolean; meter?: boolean }) 
     'maxValue',
     'isIndeterminate',
     'label',
+    'valueLabel',
+    'formatOptions',
+    'locale',
     'circle',
     'meter',
     'class',
@@ -210,24 +217,32 @@ function Progress(props: ProgressProps & { circle?: boolean; meter?: boolean }) 
   const max = () => Math.max(min() + 1, local.maxValue ?? 100)
   const value = () => Math.max(min(), Math.min(max(), local.value ?? 0))
   const percentage = () => ((value() - min()) / (max() - min())) * 100
+  const valueText = () =>
+    local.valueLabel ??
+    new Intl.NumberFormat(local.locale, local.formatOptions ?? { style: 'percent' }).format(
+      local.formatOptions ? value() : percentage() / 100,
+    )
   return (
     <div
       {...rest}
       class={cx(local.circle ? 'zx-progress-circle' : 'zx-progress', local.class)}
       role={local.meter ? 'meter' : 'progressbar'}
-      aria-label={local.label}
+      aria-label={rest['aria-label'] ?? local.label}
       aria-valuemin={min()}
       aria-valuemax={max()}
       aria-valuenow={local.isIndeterminate ? undefined : value()}
+      aria-valuetext={local.isIndeterminate ? undefined : valueText()}
     >
       <Show
         when={local.circle}
         fallback={
           <>
             <div class="zx-progress-heading">
-              <span>{local.label}</span>
+              <Show when={local.label}>
+                <span>{local.label}</span>
+              </Show>
               <Show when={!local.isIndeterminate}>
-                <span>{Math.round(percentage())}%</span>
+                <span>{valueText()}</span>
               </Show>
             </div>
             <div class="zx-progress-track" data-indeterminate={local.isIndeterminate || undefined}>
@@ -256,9 +271,11 @@ function Progress(props: ProgressProps & { circle?: boolean; meter?: boolean }) 
             stroke-dasharray={`${local.isIndeterminate ? 25 : percentage()} 100`}
           />
         </svg>
-        <span>{local.label}</span>
+        <Show when={local.label}>
+          <span>{local.label}</span>
+        </Show>
         <Show when={!local.isIndeterminate}>
-          <span>{Math.round(percentage())}%</span>
+          <span>{valueText()}</span>
         </Show>
       </Show>
     </div>
