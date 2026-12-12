@@ -1,5 +1,6 @@
 import {
   createContext,
+  createComputed,
   createMemo,
   createSignal,
   For,
@@ -388,21 +389,34 @@ export function AlertDialog(props: AlertDialogProps) {
     'destructive',
     'onConfirm',
     'children',
+    'open',
+    'defaultOpen',
     'onOpenChange',
   ])
+  const [open, setOpen] = controllable(
+    () => local.open,
+    local.defaultOpen ?? false,
+    () => local.onOpenChange,
+  )
   const [pending, setPending] = createSignal(false)
   const [error, setError] = createSignal<string>()
+  let session = 0
+  createComputed(() => {
+    // Follow the actual visibility, including parent-driven controlled changes.
+    open()
+    session++
+    setPending(false)
+    setError(undefined)
+  })
   let cancel: HTMLButtonElement | undefined
   return (
     <DialogSurface
       {...rest}
       role="alertdialog"
       isDismissable={false}
+      open={open()}
+      onOpenChange={setOpen}
       blockEscape={pending()}
-      onOpenChange={(next) => {
-        setError(undefined)
-        local.onOpenChange?.(next)
-      }}
       onOpenAutoFocus={(event) => {
         if (cancel) {
           cancel.focus()
@@ -438,19 +452,22 @@ export function AlertDialog(props: AlertDialogProps) {
               disabled={pending()}
               onClick={async () => {
                 if (pending()) return
+                const active = session
                 setPending(true)
                 setError(undefined)
                 try {
                   await local.onConfirm()
-                  close()
+                  if (active === session) close()
                 } catch (cause) {
-                  setError(
-                    cause instanceof Error && cause.message
-                      ? cause.message
-                      : '操作未完成，请重试。',
-                  )
+                  if (active === session) {
+                    setError(
+                      cause instanceof Error && cause.message
+                        ? cause.message
+                        : '操作未完成，请重试。',
+                    )
+                  }
                 } finally {
-                  setPending(false)
+                  if (active === session) setPending(false)
                 }
               }}
             >

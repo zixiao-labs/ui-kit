@@ -217,11 +217,15 @@ function Progress(props: ProgressProps & { circle?: boolean; meter?: boolean }) 
   const max = () => Math.max(min() + 1, local.maxValue ?? 100)
   const value = () => Math.max(min(), Math.min(max(), local.value ?? 0))
   const percentage = () => ((value() - min()) / (max() - min())) * 100
-  const valueText = () =>
-    local.valueLabel ??
-    new Intl.NumberFormat(local.locale, local.formatOptions ?? { style: 'percent' }).format(
-      local.formatOptions ? value() : percentage() / 100,
+  const valueText = () => {
+    const format = local.formatOptions ?? { style: 'percent' }
+    return (
+      local.valueLabel ??
+      new Intl.NumberFormat(local.locale, format).format(
+        format.style === 'percent' ? percentage() / 100 : value(),
+      )
     )
+  }
   return (
     <div
       {...rest}

@@ -2448,7 +2448,7 @@
     .zx-overlay-close,
     .zx-overlay-action,
     .zx-toast__action
-  ):is([data-hovered], button:hover):not(:disabled, [data-disabled]) {
+  ):is([data-hovered], button:hover):not(:disabled, [data-disabled], [aria-current='page']) {
   background: var(--zx-surface-subtle);
 }
 

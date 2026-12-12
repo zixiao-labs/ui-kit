@@ -370,6 +370,9 @@ importers:
       '@vue/compiler-sfc':
         specifier: 3.6.0-rc.18
         version: 3.6.0-rc.18
+      '@zixiao-labs/ui-kits-shared':
+        specifier: workspace:*
+        version: link:../shared
       rolldown:
         specifier: 1.4.0
         version: 1.4.0

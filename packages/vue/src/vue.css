@@ -14,7 +14,7 @@
   outline-offset: 4px;
 }
 
-.zx-choice:hover:not(:has(:disabled)) :is(.zx-checkbox__box, .zx-switch__track) {
+.zx-choice:hover:not([data-invalid], :has(:disabled)) :is(.zx-checkbox__box, .zx-switch__track) {
   border-color: var(--zx-selection-border);
 }
 

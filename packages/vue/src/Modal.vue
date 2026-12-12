@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId, useTemplateRef, watchPostEffect } from 'vue'
+import { nextTick, useId, useTemplateRef, watchPostEffect } from 'vue'
 import Button from './Button.vue'
 import Icon from './Icon.vue'
 import { useModelValue } from './model'
@@ -30,13 +30,20 @@ const requestOpen = () => {
 const requestClose = () => {
   open.value = false
 }
-watchPostEffect(() => {
+function syncDialog() {
   const element = dialog.value
   if (element && element.open !== open.value) {
     if (open.value) element.showModal()
     else element.close()
   }
-})
+}
+watchPostEffect(syncDialog)
+async function nativeClose() {
+  if (dialog.value?.open !== false) return
+  requestClose()
+  await nextTick()
+  syncDialog()
+}
 function outside(event: MouseEvent) {
   const element = dialog.value
   if (!props.dismissable || !element || event.target !== element) return
@@ -65,7 +72,7 @@ function outside(event: MouseEvent) {
       :aria-describedby="description ? `${id}-description` : undefined"
       @click="outside"
       @cancel.prevent="requestClose"
-      @close="dialog?.open === false && requestClose()"
+      @close="nativeClose"
     >
       <div class="zx-dialog">
         <header class="zx-dialog__header">

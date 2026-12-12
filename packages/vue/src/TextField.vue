@@ -27,12 +27,27 @@ const value = useModelValue(
   props.defaultValue ?? '',
   (next) => emit('update:modelValue', next),
 )
+type TextControl = HTMLInputElement | HTMLTextAreaElement
+let composing: TextControl | undefined
+// Read the live DOM value during composition so a VDOM update cannot write the
+// last committed value over the text that the IME is still editing.
+const inputValue = () => {
+  const committed = value.value
+  return composing?.value ?? committed
+}
+function startComposition(event: CompositionEvent) {
+  composing = event.currentTarget as TextControl
+}
+function finishComposition(event: CompositionEvent) {
+  composing = undefined
+  void update(event)
+}
 async function update(event: Event) {
-  const input = event.currentTarget as HTMLInputElement | HTMLTextAreaElement
-  if ((event as InputEvent).isComposing) return
+  const input = event.currentTarget as TextControl
+  if (composing === input || (event as InputEvent).isComposing) return
   value.value = input.value
   await nextTick()
-  if (input.value !== value.value) input.value = value.value
+  if (composing !== input && input.value !== value.value) input.value = value.value
 }
 </script>
 
@@ -46,7 +61,7 @@ async function update(event: Event) {
       class="zx-input zx-textarea"
       :data-variant="variant"
       :data-size="size"
-      :value="value"
+      :value="inputValue()"
       :aria-invalid="invalid || undefined"
       :aria-describedby="
         [
@@ -58,7 +73,8 @@ async function update(event: Event) {
           .join(' ') || undefined
       "
       @input="update"
-      @compositionend="update"
+      @compositionstart="startComposition"
+      @compositionend="finishComposition"
     />
     <input
       v-else
@@ -68,7 +84,7 @@ async function update(event: Event) {
       :type="type"
       :data-variant="variant"
       :data-size="size"
-      :value="value"
+      :value="inputValue()"
       :aria-invalid="invalid || undefined"
       :aria-describedby="
         [
@@ -80,7 +96,8 @@ async function update(event: Event) {
           .join(' ') || undefined
       "
       @input="update"
-      @compositionend="update"
+      @compositionstart="startComposition"
+      @compositionend="finishComposition"
     />
     <p v-if="description" :id="`${id}-description`" class="zx-description">{{ description }}</p>
     <p v-if="invalid && errorMessage" :id="`${id}-error`" class="zx-error-message">

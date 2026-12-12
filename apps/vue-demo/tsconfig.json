@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
-    "paths": { "#ui-kit": ["../../packages/vue/src/index.ts"] }
+    "paths": { "@ui-kit/components": ["../../packages/vue/src/index.ts"] }
   },
   "include": ["nasti.config.ts", "src"]
 }

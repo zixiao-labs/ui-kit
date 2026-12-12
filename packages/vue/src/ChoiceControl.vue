@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, nextTick } from 'vue'
+import type { AriaAttributes } from 'vue'
 import { checkboxGroup } from './checkbox-group'
 import Icon from './Icon.vue'
 import { useModelValue } from './model'
@@ -59,7 +60,9 @@ async function change(event: Event) {
       :indeterminate.prop="indeterminate"
       :disabled="disabled"
       :required="required"
-      :aria-invalid="group?.invalid() || undefined"
+      :aria-invalid="
+        group?.invalid() ? true : ($attrs['aria-invalid'] as AriaAttributes['aria-invalid'])
+      "
       @change="change"
     />
     <span v-if="kind === 'checkbox'" class="zx-checkbox__box" aria-hidden="true">

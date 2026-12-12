@@ -37,6 +37,31 @@ afterAll(async () => {
 })
 
 for (const mode of modes) {
+  test(`Vue ${mode} development serves components from workspace source`, async () => {
+    const server = await startDemo(
+      '@zixiao-labs/ui-kits-vue-demo',
+      mode === 'vapor' ? ['dev', '--mode', 'vapor'] : ['dev'],
+    )
+    try {
+      const page = await browser.newPage()
+      try {
+        const source = page.waitForResponse((response) =>
+          new URL(response.url()).pathname.endsWith('/packages/vue/src/Button.vue'),
+        )
+        await page.goto(server.url)
+        expect((await source).ok()).toBe(true)
+        await page.getByRole('button', { name: '保存项目' }).waitFor()
+        expect(await page.locator('main').getAttribute('data-renderer')).toBe(
+          mode === 'vdom' ? 'VDOM' : 'Vapor',
+        )
+      } finally {
+        await page.close()
+      }
+    } finally {
+      server.close()
+    }
+  })
+
   test(`Vue ${mode} edits a project, uses native modal focus and navigates by keyboard`, async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     const errors: string[] = []

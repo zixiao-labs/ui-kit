@@ -16,7 +16,7 @@ import {
   Switch,
   Tabs,
   TextField,
-} from '#ui-kit'
+} from '@ui-kit/components'
 
 defineProps<{ renderer: string }>()
 const tabs = [

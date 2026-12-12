@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm --filter @zixiao-labs/ui-kits-vue build && nasti dev",
+    "dev": "pnpm --filter @zixiao-labs/ui-kits-vue styles:generate && nasti dev",
     "build": "nasti build --outDir dist/vdom && nasti build --mode vapor --outDir dist/vapor",
     "typecheck": "vue-tsc --noEmit"
   },

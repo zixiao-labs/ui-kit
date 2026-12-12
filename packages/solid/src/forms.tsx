@@ -1,4 +1,13 @@
-import { createContext, createUniqueId, For, Index, Show, splitProps, useContext } from 'solid-js'
+import {
+  createContext,
+  createEffect,
+  createUniqueId,
+  For,
+  Index,
+  Show,
+  splitProps,
+  useContext,
+} from 'solid-js'
 import type { ComponentProps, JSX } from 'solid-js'
 import { TextField as KText } from '@kobalte/core/text-field'
 import { NumberField as KNumber } from '@kobalte/core/number-field'
@@ -256,6 +265,7 @@ export type CheckboxProps = Omit<ComponentProps<typeof KCheckbox<'div'>>, 'child
 
 const CheckboxGroupContext = createContext<{
   selected: (value: string) => boolean
+  defaultSelected: (value: string) => boolean
   change: (value: string, checked: boolean) => void
   name: () => string | undefined
   readOnly: () => boolean | undefined
@@ -319,6 +329,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
         <CheckboxGroupContext.Provider
           value={{
             selected: (value) => values().includes(value),
+            defaultSelected: (value) => local.defaultValue?.includes(value) ?? false,
             change(value, checked) {
               if (disabled() || local.readOnly || checked === values().includes(value)) return
               setValues(checked ? [...values(), value] : values().filter((item) => item !== value))
@@ -354,6 +365,19 @@ export function Checkbox(props: CheckboxProps) {
   ])
   const group = useContext(CheckboxGroupContext)
   const groupedValue = () => (group ? rest.value : undefined)
+  const checked = () => {
+    const value = groupedValue()
+    return value === undefined ? local.checked : group?.selected(value)
+  }
+  const defaultChecked = () => {
+    const value = groupedValue()
+    return value === undefined ? rest.defaultChecked : group?.defaultSelected(value)
+  }
+  let input: HTMLInputElement | undefined
+  createEffect(() => {
+    // Native reset assigns checked from defaultChecked after the Kobalte listener.
+    if (input && groupedValue() !== undefined) input.defaultChecked = !!checked()
+  })
   return (
     <KCheckbox
       {...rest}
@@ -361,7 +385,8 @@ export function Checkbox(props: CheckboxProps) {
       name={local.name ?? group?.name()}
       readOnly={local.readOnly || group?.readOnly()}
       validationState={group?.invalid() ? 'invalid' : local.validationState}
-      checked={groupedValue() === undefined ? local.checked : group?.selected(groupedValue()!)}
+      checked={checked()}
+      defaultChecked={defaultChecked()}
       onChange={(checked) => {
         const value = groupedValue()
         if (value !== undefined) group?.change(value, checked)
@@ -369,7 +394,11 @@ export function Checkbox(props: CheckboxProps) {
       }}
       class={cx('zx-choice zx-checkbox', local.class)}
     >
-      <KCheckbox.Input />
+      <KCheckbox.Input
+        ref={(element) => {
+          input = element
+        }}
+      />
       <KCheckbox.Control class="zx-checkbox__box">
         <Icon name={rest.indeterminate ? 'minus' : 'check'} />
       </KCheckbox.Control>
@@ -445,6 +474,7 @@ export type SliderProps<T extends number | number[] = number> = Omit<
   onChangeEnd?: (value: T) => void
   showValue?: boolean
   thumbLabels?: readonly string[]
+  form?: string
   /** @deprecated Use minValue. */
   min?: number
   /** @deprecated Use maxValue. */
@@ -465,6 +495,7 @@ export function Slider<T extends number | number[] = number>(props: SliderProps<
     'description',
     'showValue',
     'thumbLabels',
+    'form',
   ])
   const disabled = fieldsetDisabled(() => rest.disabled)
   const min = () => local.minValue ?? local.min ?? 0
@@ -505,8 +536,11 @@ export function Slider<T extends number | number[] = number>(props: SliderProps<
               aria-label={
                 local.thumbLabels?.[index] ?? (range() ? `${index + 1}` : rest['aria-label'])
               }
+              aria-labelledby={rest['aria-labelledby']}
+              aria-describedby={rest['aria-describedby']}
+              aria-disabled={disabled() || undefined}
             >
-              <KSlider.Input aria-hidden="true" />
+              <KSlider.Input form={local.form} aria-hidden="true" />
             </KSlider.Thumb>
           )}
         </Index>

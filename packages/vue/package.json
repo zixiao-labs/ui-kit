@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@vue/compiler-sfc": "3.6.0-rc.18",
+    "@zixiao-labs/ui-kits-shared": "workspace:*",
     "rolldown": "1.4.0",
     "typescript": "5.9.3",
     "vue": "3.6.0-rc.18",

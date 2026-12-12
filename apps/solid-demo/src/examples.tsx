@@ -506,6 +506,9 @@ export const Example = () => <Checkbox name="updates" value="yes" defaultChecked
             <Button type="submit" variant="outline">
               检查通知设置
             </Button>
+            <Button type="reset" variant="ghost">
+              重置通知设置
+            </Button>
           </div>
           <Show when={submitted()}>
             <output>{submitted()}</output>
@@ -832,7 +835,7 @@ export const Example = () => <Alert title="当前为本地预览" tone="accent">
     '线形与圆形进度，支持范围与不确定状态',
     () => (
       <div class="example-stack">
-        <ProgressBar label="组件整理进度" value={68} />
+        <ProgressBar label="组件整理进度" value={68} formatOptions={{ style: 'percent' }} />
         <ProgressCircle label="评审进度" value={42} />
         <Meter label="存储使用量" value={24} />
       </div>
