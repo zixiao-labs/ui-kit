@@ -34,7 +34,7 @@ export function validateRelease(
     assert.equal(
       other.private,
       true,
-      `${other.name} must remain private; Solid is not released yet`,
+      `${other.name} must remain private; only the React package may be published`,
     )
   }
 

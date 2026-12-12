@@ -1,10 +1,20 @@
-import { createUniqueId, For, Show, splitProps } from 'solid-js'
+import {
+  createContext,
+  createEffect,
+  createUniqueId,
+  For,
+  Index,
+  Show,
+  splitProps,
+  useContext,
+} from 'solid-js'
 import type { ComponentProps, JSX } from 'solid-js'
 import { TextField as KText } from '@kobalte/core/text-field'
 import { NumberField as KNumber } from '@kobalte/core/number-field'
 import { Checkbox as KCheckbox } from '@kobalte/core/checkbox'
 import { Switch as KSwitch } from '@kobalte/core/switch'
 import { RadioGroup as KRadio } from '@kobalte/core/radio-group'
+import { Slider as KSlider } from '@kobalte/core/slider'
 import { Icon } from './icons'
 import { FieldsetDisabledContext, fieldsetDisabled } from './fieldset-context'
 import { controllable, cx } from './utils'
@@ -252,12 +262,143 @@ export function NumberField(props: NumberFieldProps) {
 export type CheckboxProps = Omit<ComponentProps<typeof KCheckbox<'div'>>, 'children'> & {
   children?: JSX.Element
 }
+
+const CheckboxGroupContext = createContext<{
+  selected: (value: string) => boolean
+  defaultSelected: (value: string) => boolean
+  change: (value: string, checked: boolean) => void
+  name: () => string | undefined
+  readOnly: () => boolean | undefined
+  invalid: () => boolean
+}>()
+
+export interface CheckboxGroupProps
+  extends Omit<JSX.FieldsetHTMLAttributes<HTMLFieldSetElement>, 'onChange'>, FieldContent {
+  name?: string
+  value?: readonly string[]
+  defaultValue?: readonly string[]
+  onChange?: (value: string[]) => void
+  orientation?: 'horizontal' | 'vertical'
+  readOnly?: boolean
+  validationState?: 'valid' | 'invalid'
+}
+
+export function CheckboxGroup(props: CheckboxGroupProps) {
+  const [local, rest] = splitProps(props, [
+    'name',
+    'value',
+    'defaultValue',
+    'onChange',
+    'label',
+    'orientation',
+    'readOnly',
+    'validationState',
+    'class',
+    'children',
+    'description',
+    'errorMessage',
+    'aria-describedby',
+  ])
+  const disabled = fieldsetDisabled(() => rest.disabled)
+  const [values, setValues] = controllable(
+    () => local.value,
+    local.defaultValue ?? [],
+    () => local.onChange && ((next) => local.onChange?.([...next])),
+  )
+  const id = createUniqueId()
+  const invalid = () => local.validationState === 'invalid'
+  return (
+    <fieldset
+      {...rest}
+      class={cx('zx-field zx-choice-group', local.class)}
+      disabled={disabled()}
+      data-orientation={local.orientation ?? 'vertical'}
+      aria-invalid={invalid() || undefined}
+      aria-describedby={
+        cx(
+          local['aria-describedby'],
+          local.description ? `${id}-description` : undefined,
+          invalid() && local.errorMessage ? `${id}-error` : undefined,
+        ) || undefined
+      }
+    >
+      <Show when={local.label}>
+        <legend class="zx-label">{local.label}</legend>
+      </Show>
+      <FieldsetDisabledContext.Provider value={() => !!disabled()}>
+        <CheckboxGroupContext.Provider
+          value={{
+            selected: (value) => values().includes(value),
+            defaultSelected: (value) => local.defaultValue?.includes(value) ?? false,
+            change(value, checked) {
+              if (disabled() || local.readOnly || checked === values().includes(value)) return
+              setValues(checked ? [...values(), value] : values().filter((item) => item !== value))
+            },
+            name: () => local.name,
+            readOnly: () => local.readOnly,
+            invalid,
+          }}
+        >
+          <div class="zx-choice-group__options">{local.children}</div>
+        </CheckboxGroupContext.Provider>
+      </FieldsetDisabledContext.Provider>
+      <Show when={local.description}>
+        <Description id={`${id}-description`}>{local.description}</Description>
+      </Show>
+      <Show when={invalid() && local.errorMessage}>
+        <ErrorMessage id={`${id}-error`}>{local.errorMessage}</ErrorMessage>
+      </Show>
+    </fieldset>
+  )
+}
+
 export function Checkbox(props: CheckboxProps) {
   const disabled = fieldsetDisabled(() => props.disabled)
-  const [local, rest] = splitProps(props, ['class', 'children'])
+  const [local, rest] = splitProps(props, [
+    'class',
+    'children',
+    'checked',
+    'onChange',
+    'name',
+    'readOnly',
+    'validationState',
+  ])
+  const group = useContext(CheckboxGroupContext)
+  const groupedValue = () => (group ? rest.value : undefined)
+  const checked = () => {
+    const value = groupedValue()
+    return value === undefined ? local.checked : group?.selected(value)
+  }
+  const defaultChecked = () => {
+    const value = groupedValue()
+    return value === undefined ? rest.defaultChecked : group?.defaultSelected(value)
+  }
+  let input: HTMLInputElement | undefined
+  createEffect(() => {
+    // Native reset assigns checked from defaultChecked after the Kobalte listener.
+    if (input && groupedValue() !== undefined) input.defaultChecked = !!checked()
+  })
   return (
-    <KCheckbox {...rest} disabled={disabled()} class={cx('zx-choice zx-checkbox', local.class)}>
-      <KCheckbox.Input />
+    <KCheckbox
+      {...rest}
+      disabled={disabled()}
+      name={local.name ?? group?.name()}
+      readOnly={local.readOnly || group?.readOnly()}
+      validationState={group?.invalid() ? 'invalid' : local.validationState}
+      checked={checked()}
+      defaultChecked={defaultChecked()}
+      onChange={(checked) => {
+        const value = groupedValue()
+        if (value !== undefined) group?.change(value, checked)
+        local.onChange?.(checked)
+      }}
+      class={cx('zx-choice zx-checkbox', local.class)}
+    >
+      <KCheckbox.Input
+        ref={(element) => {
+          input = element
+        }}
+      />
       <KCheckbox.Control class="zx-checkbox__box">
         <Icon name={rest.indeterminate ? 'minus' : 'check'} />
       </KCheckbox.Control>
@@ -321,34 +462,93 @@ export function Radio(props: RadioProps) {
   )
 }
 
-export type SliderProps = Omit<
-  JSX.InputHTMLAttributes<HTMLInputElement>,
-  'type' | 'size' | 'value' | 'onChange'
+export type SliderProps<T extends number | number[] = number> = Omit<
+  ComponentProps<typeof KSlider<'div'>>,
+  'value' | 'defaultValue' | 'onChange' | 'onChangeEnd' | 'children'
 > & {
-  label: string
-  value?: number
-  onChange?: (value: number) => void
+  label?: JSX.Element
+  description?: JSX.Element
+  value?: T
+  defaultValue?: T
+  onChange?: (value: T) => void
+  onChangeEnd?: (value: T) => void
+  showValue?: boolean
+  thumbLabels?: readonly string[]
+  form?: string
+  /** @deprecated Use minValue. */
+  min?: number
+  /** @deprecated Use maxValue. */
+  max?: number
 }
-export function Slider(props: SliderProps) {
-  const [local, rest] = splitProps(props, ['label', 'value', 'onChange', 'class', 'id'])
-  const id = createUniqueId()
+export function Slider<T extends number | number[] = number>(props: SliderProps<T>) {
+  const [local, rest] = splitProps(props, [
+    'label',
+    'value',
+    'defaultValue',
+    'onChange',
+    'onChangeEnd',
+    'class',
+    'min',
+    'max',
+    'minValue',
+    'maxValue',
+    'description',
+    'showValue',
+    'thumbLabels',
+    'form',
+  ])
+  const disabled = fieldsetDisabled(() => rest.disabled)
+  const min = () => local.minValue ?? local.min ?? 0
+  const array = (value: number | number[]) => (typeof value === 'number' ? [value] : value)
+  const range = () => Array.isArray(local.value ?? local.defaultValue)
+  const values = () => (local.value === undefined ? undefined : array(local.value))
+  const initial = local.defaultValue === undefined ? [min()] : array(local.defaultValue)
+  const asValue = (next: number[]) => (range() ? next : next[0]) as T
+  const thumbs = () => Array.from({ length: values()?.length ?? initial.length })
   return (
-    <div class={cx('zx-field zx-slider', local.class)}>
+    <KSlider
+      {...rest}
+      disabled={disabled()}
+      minValue={min()}
+      maxValue={local.maxValue ?? local.max}
+      value={values()}
+      defaultValue={initial}
+      onChange={(next) => local.onChange?.(asValue(next))}
+      onChangeEnd={(next) => local.onChangeEnd?.(asValue(next))}
+      class={cx('zx-field zx-slider zx-solid', local.class)}
+    >
       <div class="zx-slider__header">
-        <Label for={local.id ?? id}>{local.label}</Label>
-        <output class="zx-slider__output" for={local.id ?? id}>
-          {local.value}
-        </output>
+        <Show when={local.label}>
+          <KSlider.Label class="zx-label">{local.label}</KSlider.Label>
+        </Show>
+        <Show when={local.showValue !== false}>
+          <KSlider.ValueLabel as="output" class="zx-slider__output" />
+        </Show>
       </div>
-      <input
-        {...rest}
-        id={local.id ?? id}
-        class="zx-slider__native"
-        type="range"
-        value={local.value}
-        onInput={(event) => local.onChange?.(event.currentTarget.valueAsNumber)}
-      />
-    </div>
+      <KSlider.Track class="zx-slider__track">
+        <div class="zx-slider__rail">
+          <KSlider.Fill class="zx-slider__fill" />
+        </div>
+        <Index each={thumbs()}>
+          {(_, index) => (
+            <KSlider.Thumb
+              class="zx-slider__thumb"
+              aria-label={
+                local.thumbLabels?.[index] ?? (range() ? `${index + 1}` : rest['aria-label'])
+              }
+              aria-labelledby={rest['aria-labelledby']}
+              aria-describedby={rest['aria-describedby']}
+              aria-disabled={disabled() || undefined}
+            >
+              <KSlider.Input form={local.form} aria-hidden="true" />
+            </KSlider.Thumb>
+          )}
+        </Index>
+      </KSlider.Track>
+      <Show when={local.description}>
+        <KSlider.Description class="zx-description">{local.description}</KSlider.Description>
+      </Show>
+    </KSlider>
   )
 }
 export function Form(props: JSX.FormHTMLAttributes<HTMLFormElement>) {

@@ -345,6 +345,17 @@
   gap: 4px;
 }
 
+.zx-choice-group:where(fieldset) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.zx-choice-group > :where(legend) {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
 .zx-choice-group[data-orientation='horizontal'] > .zx-choice-group__options {
   display: flex;
   flex-wrap: wrap;

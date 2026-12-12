@@ -1,8 +1,9 @@
-import { createSignal, For } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import type { Component, JSX } from 'solid-js'
 import {
   Accordion,
   Alert,
+  AlertDialog,
   Avatar,
   AvatarGroup,
   Badge,
@@ -12,12 +13,14 @@ import {
   Card,
   Cell,
   Checkbox,
+  CheckboxGroup,
   Chip,
   CloseButton,
   Column,
   ComboBox,
   Description,
   Disclosure,
+  DisclosureGroup,
   Drawer,
   Dropdown,
   ErrorMessage,
@@ -473,6 +476,55 @@ export function Example() {
 export const Example = () => <Checkbox name="updates" value="yes" defaultChecked>接收项目更新</Checkbox>`,
   ),
   simple(
+    'CheckboxGroup',
+    '表单',
+    '共享选中值、表单字段名和禁用状态',
+    () => {
+      const [submitted, setSubmitted] = createSignal<string>()
+      return (
+        <Form
+          onSubmit={(event) => {
+            event.preventDefault()
+            setSubmitted(
+              new FormData(event.currentTarget).getAll('notifications').join(', ') || '未选择通知',
+            )
+          }}
+        >
+          <CheckboxGroup
+            label="通知方式"
+            name="notifications"
+            defaultValue={['review']}
+            orientation="horizontal"
+          >
+            <Checkbox value="review">评审更新</Checkbox>
+            <Checkbox value="delivery">交付更新</Checkbox>
+            <Checkbox value="archive" disabled>
+              归档更新
+            </Checkbox>
+          </CheckboxGroup>
+          <div>
+            <Button type="submit" variant="outline">
+              检查通知设置
+            </Button>
+            <Button type="reset" variant="ghost">
+              重置通知设置
+            </Button>
+          </div>
+          <Show when={submitted()}>
+            <output>{submitted()}</output>
+          </Show>
+        </Form>
+      )
+    },
+    `import { Checkbox, CheckboxGroup } from '@zixiao-labs/ui-kits-solid'
+export const Example = () => (
+  <CheckboxGroup label="通知方式" name="notifications" defaultValue={['review']}>
+    <Checkbox value="review">评审更新</Checkbox>
+    <Checkbox value="delivery">交付更新</Checkbox>
+  </CheckboxGroup>
+)`,
+  ),
+  simple(
     'RadioGroup',
     '表单',
     '共享名称与选择状态，方向键在选项间移动',
@@ -503,16 +555,22 @@ export const Example = () => <Switch defaultChecked>保留本地草稿</Switch>`
   simple(
     'Slider',
     '表单',
-    '原生单滑块，保留键盘步进与数值反馈',
+    '单值、双滑块区间和纵向布局，支持键盘步进',
     () => {
       const [value, setValue] = createSignal(36)
-      return <Slider label="预览比例" min={0} max={100} value={value()} onChange={setValue} />
+      return (
+        <div class="example-stack">
+          <Slider label="预览比例" value={value()} onChange={setValue} />
+          <Slider label="可用区间" defaultValue={[20, 80]} thumbLabels={['下限', '上限']} />
+          <Slider label="纵向比例" orientation="vertical" defaultValue={64} />
+        </div>
+      )
     },
     `import { createSignal } from 'solid-js'
 import { Slider } from '@zixiao-labs/ui-kits-solid'
 export function Example() {
   const [value, setValue] = createSignal(36)
-  return <Slider label="预览比例" min={0} max={100} value={value()} onChange={setValue} />
+  return <Slider label="预览比例" minValue={0} maxValue={100} value={value()} onChange={setValue} />
 }`,
   ),
   simple(
@@ -777,7 +835,7 @@ export const Example = () => <Alert title="当前为本地预览" tone="accent">
     '线形与圆形进度，支持范围与不确定状态',
     () => (
       <div class="example-stack">
-        <ProgressBar label="组件整理进度" value={68} />
+        <ProgressBar label="组件整理进度" value={68} formatOptions={{ style: 'percent' }} />
         <ProgressCircle label="评审进度" value={42} />
         <Meter label="存储使用量" value={24} />
       </div>
@@ -877,6 +935,25 @@ export const Example = () => <Accordion items={[
 export const Example = () => <Disclosure title="使用说明">通过 open 与 onOpenChange 控制展开状态</Disclosure>`,
   ),
   simple(
+    'DisclosureGroup',
+    '导航',
+    '与 Accordion 共用实现，可同时展开多项',
+    () => (
+      <DisclosureGroup
+        multiple
+        items={[
+          { id: 'design', title: '设计规格', content: '记录组件状态与尺寸' },
+          { id: 'review', title: '验收记录', content: '保留桌面与手机的交互检查' },
+        ]}
+      />
+    ),
+    `import { DisclosureGroup } from '@zixiao-labs/ui-kits-solid'
+export const Example = () => <DisclosureGroup multiple items={[
+  { id: 'design', title: '设计规格', content: '记录组件状态与尺寸' },
+  { id: 'review', title: '验收记录', content: '保留桌面与手机的交互检查' },
+]} />`,
+  ),
+  simple(
     'Breadcrumbs',
     '导航',
     '原生链接与当前页面语义',
@@ -900,11 +977,12 @@ export const Example = () => <Breadcrumbs items={[
     '导航',
     '有限数量的页码与省略标记，避免大数组',
     () => {
-      const [page, setPage] = createSignal(1)
+      const [page, setPage] = createSignal(3)
       return (
         <div class="example-stack">
-          <Pagination page={page()} total={12} onChange={setPage} />
+          <Pagination page={page()} totalPages={12} onPageChange={setPage} />
           <output class="zx-description">第 {page()} / 12 页</output>
+          <Pagination totalPages={3} disabled label="暂不可用的分页" />
         </div>
       )
     },
@@ -912,7 +990,7 @@ export const Example = () => <Breadcrumbs items={[
 import { Pagination } from '@zixiao-labs/ui-kits-solid'
 export function Example() {
   const [page, setPage] = createSignal(1)
-  return <Pagination page={page()} total={12} onChange={setPage} />
+  return <Pagination page={page()} totalPages={12} onPageChange={setPage} />
 }`,
   ),
   simple(
@@ -938,6 +1016,44 @@ export const Example = () => (
   <Modal trigger="打开项目设置" title="项目设置">
     <TextField label="项目名称" defaultValue="鹤坡设计系统" />
   </Modal>
+)`,
+  ),
+  simple(
+    'AlertDialog',
+    '浮层',
+    '重要操作需要确认；失败时保留对话框并显示错误',
+    () => {
+      const [archived, setArchived] = createSignal(false)
+      const [willFail, setWillFail] = createSignal(true)
+      return (
+        <div class="example-stack">
+          <AlertDialog
+            trigger="归档项目"
+            title="归档此项目"
+            description="归档后，项目会从当前清单移除。"
+            confirmLabel="确认归档"
+            destructive
+            onConfirm={async () => {
+              await new Promise((resolve) => setTimeout(resolve, 400))
+              if (willFail()) {
+                setWillFail(false)
+                throw new Error('归档未完成，请重试。')
+              }
+              setArchived(true)
+            }}
+          >
+            <p>鹤坡档案</p>
+          </AlertDialog>
+          <output>{archived() ? '项目已归档' : '项目仍在当前清单'}</output>
+        </div>
+      )
+    },
+    `import { AlertDialog } from '@zixiao-labs/ui-kits-solid'
+export const Example = () => (
+  <AlertDialog trigger="归档项目" title="归档此项目" destructive
+    onConfirm={() => { console.log('归档已经确认') }}>
+    <p>鹤坡档案</p>
+  </AlertDialog>
 )`,
   ),
   simple(

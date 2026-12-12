@@ -204,11 +204,103 @@ test('Solid selects support keyboard selection, filtering and disabled options',
     await page.keyboard.press('Escape')
     expect(await select.evaluate((element) => document.activeElement === element)).toBe(true)
     await navigate(page, 'ComboBox')
+    await page.getByRole('combobox', { name: '搜索项目' }).fill('没有此项目')
+    await page.getByText('没有匹配的结果', { exact: true }).waitFor()
     await page.getByRole('combobox', { name: '搜索项目' }).fill('品牌')
     expect(await page.locator('.zx-select__content [role=option]').count()).toBe(1)
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     expect(await page.locator('.preview-canvas output').textContent()).toContain('website')
+  } finally {
+    await page.close()
+  }
+})
+
+test('Solid matches React pagination, grouped form controls and range slider interaction', async () => {
+  const page = await open('Pagination')
+  try {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const pager = page.getByRole('navigation', { name: '分页导航' })
+    expect(
+      await pager
+        .locator('button:not([aria-label="下一页"], [aria-label="上一页"])')
+        .allTextContents(),
+    ).toEqual(['1', '2', '3', '4', '12'])
+    await pager.getByRole('button', { name: '下一页' }).click()
+    expect(await pager.locator('[aria-current=page]').textContent()).toBe('4')
+    const current = pager.locator('[aria-current=page]')
+    const background = () =>
+      current.evaluate((element) => getComputedStyle(element).backgroundColor)
+    const selectedFill = await background()
+    await current.hover()
+    expect(await background()).toBe(selectedFill)
+    expect(
+      await page
+        .getByRole('navigation', { name: '暂不可用的分页' })
+        .getByRole('button', { name: '第 2 页' })
+        .isDisabled(),
+    ).toBe(true)
+    await navigate(page, 'CheckboxGroup')
+    const group = page.getByRole('group', { name: '通知方式' })
+    expect(await group.getByRole('checkbox', { name: '评审更新' }).isChecked()).toBe(true)
+    await group.getByRole('checkbox', { name: '交付更新' }).press('Space')
+    expect(await group.getByRole('checkbox', { name: '归档更新' }).isDisabled()).toBe(true)
+    await page.getByRole('button', { name: '检查通知设置' }).click()
+    expect(await page.locator('.preview-canvas output').textContent()).toBe('review, delivery')
+    await group.getByRole('checkbox', { name: '评审更新' }).press('Space')
+    await page.getByRole('button', { name: '重置通知设置' }).click()
+    expect(await group.getByRole('checkbox', { name: '评审更新' }).isChecked()).toBe(true)
+    expect(await group.getByRole('checkbox', { name: '交付更新' }).isChecked()).toBe(false)
+    await navigate(page, 'DisclosureGroup')
+    await page.getByRole('button', { name: '设计规格' }).click()
+    await page.getByRole('button', { name: '验收记录' }).click()
+    expect(await page.getByRole('region', { name: '设计规格' }).isVisible()).toBe(true)
+    expect(await page.getByRole('region', { name: '验收记录' }).isVisible()).toBe(true)
+    await navigate(page, 'Slider')
+    const upper = page.getByRole('slider', { name: /上限/ })
+    await upper.press('ArrowRight')
+    expect(await upper.getAttribute('aria-valuenow')).toBe('81')
+    expect(await page.getByRole('slider', { name: /下限/ }).getAttribute('aria-valuenow')).toBe(
+      '20',
+    )
+    expect(
+      await page.getByRole('slider', { name: /纵向比例/ }).getAttribute('aria-orientation'),
+    ).toBe('vertical')
+    await navigate(page, 'Progress')
+    expect(
+      await page.getByRole('progressbar', { name: '组件整理进度' }).getAttribute('aria-valuetext'),
+    ).toBe('68%')
+  } finally {
+    await page.close()
+  }
+})
+
+test('Solid alert dialog ignores outside press and blocks Escape while confirmation is pending', async () => {
+  const page = await open('AlertDialog')
+  try {
+    const trigger = page.getByRole('button', { name: '归档项目', exact: true })
+    await trigger.click()
+    const dialog = page.getByRole('alertdialog', { name: '归档此项目' })
+    await dialog.waitFor()
+    const cancel = dialog.getByRole('button', { name: '取消' })
+    expect(await cancel.evaluate((element) => document.activeElement === element)).toBe(true)
+    await page.mouse.click(8, 8)
+    expect(await dialog.isVisible()).toBe(true)
+    await page.clock.install()
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    await dialog.getByRole('button', { name: '确认归档' }).press('Enter')
+    expect(await cancel.isDisabled()).toBe(true)
+    await page.keyboard.press('Escape')
+    expect(await dialog.isVisible()).toBe(true)
+    await page.clock.runFor(400)
+    await dialog.getByRole('alert').waitFor()
+    expect(await dialog.getByRole('alert').textContent()).toContain('请重试')
+    await dialog.getByRole('button', { name: '确认归档' }).press('Enter')
+    await page.clock.runFor(400)
+    await page.clock.resume()
+    await dialog.waitFor({ state: 'hidden' })
+    expect(await trigger.evaluate((element) => document.activeElement === element)).toBe(true)
+    expect(await page.locator('.preview-canvas output').textContent()).toBe('项目已归档')
   } finally {
     await page.close()
   }
@@ -374,7 +466,7 @@ for (const style of ['Clean', 'Endfield', '鹤坡', '鹤坡 · 室内', 'Minimal
             .evaluateAll((elements) =>
               elements.map((element) => element.textContent!.replace('↗', '').trim()),
             )
-          expect(names.length).toBe(49)
+          expect(names.length).toBe(52)
           await page.getByRole('button', { name: /^全局风格/ }).click()
           await page.getByRole('option', { name: style, exact: true }).click()
           for (const name of names) {
