@@ -171,22 +171,19 @@ export function ThemePanel() {
 ${overrides}`
   const copyState = copy?.code === css ? copy.state : 'idle'
   return (
-    <aside className="docs-aside" aria-label="主题与本页导航">
-      <nav className="page-toc" aria-label="本页内容">
-        <h2>本页内容</h2>
-        <a href="#interactive">交互预览</a>
-        <a href="#usage">使用代码</a>
-        <a href="#theme-composition">风格混用实验</a>
-        <a href="#theme-customizer">主题定制</a>
-      </nav>
-      <section className="theme-panel" id="theme-customizer" aria-labelledby="theme-panel-title">
+    <aside className="docs-aside" aria-labelledby="theme-panel-title">
+      <section className="theme-panel" id="theme-customizer" tabIndex={-1}>
         <div className="theme-panel-heading">
           <Palette aria-hidden="true" />
           <h2 id="theme-panel-title">主题设置</h2>
+          <a href="#interactive" className="preview-return">
+            返回预览
+          </a>
           <button
             type="button"
             className="icon-button"
             aria-label="恢复默认主题"
+            title="恢复默认主题"
             onClick={() => {
               reset()
               setCopy(null)
@@ -198,7 +195,7 @@ ${overrides}`
         <p>
           {settings.customized
             ? '自定义配色覆盖全局风格，同风格预览同步更新'
-            : '当前使用风格原生配色与形状'}
+            : '使用当前风格的默认配色与形状'}
         </p>
         <div className="theme-presets" aria-label="主题配色预设">
           {Object.values(themePresets).map((preset) => (
@@ -322,11 +319,6 @@ ${overrides}`
         {copyState === 'error' && <output>无法访问剪贴板，请重试或允许剪贴板权限</output>}
         {storageError && <output>浏览器未允许保存，主题仍可预览和复制</output>}
       </section>
-      <p className="aside-note">
-        同一套组件，不同的表达
-        <br />
-        主题会应用到预览与浮层
-      </p>
     </aside>
   )
 }

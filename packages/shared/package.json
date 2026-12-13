@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./demo/command-palette": "./demo/command-palette.ts"
+    "./demo/command-palette": "./demo/command-palette.ts",
+    "./demo/directory": "./demo/directory.ts"
   },
   "dependencies": {
     "@material/material-color-utilities": "0.3.0"

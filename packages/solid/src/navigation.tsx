@@ -60,6 +60,7 @@ export function Tabs(props: TabsProps) {
         <For each={local.items}>
           {(item) => (
             <KTabs.Trigger class="zx-tabs__tab" value={item.id} disabled={item.disabled}>
+              <span class="zx-tabs__indicator" aria-hidden="true" />
               <ItemLabel label={item.label} icon={item.icon} />
             </KTabs.Trigger>
           )}

@@ -69,6 +69,9 @@ test('adapts the full neutral ramp, handles extreme seeds and rejects invalid in
       expect(
         contrastRatio(tokens['--zx-accent-ink'], tokens['--zx-surface']),
       ).toBeGreaterThanOrEqual(4.5)
+      for (const mark of ['--zx-indicator', '--zx-selection-border'] as const) {
+        expect(contrastRatio(tokens[mark], tokens['--zx-surface-subtle'])).toBeGreaterThanOrEqual(3)
+      }
     }
   }
   expect(() => createTheme({ primary: 'red' })).toThrow(TypeError)

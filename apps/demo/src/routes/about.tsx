@@ -6,7 +6,7 @@ export const Route = createFileRoute('/about')({
 
 function About() {
   return (
-    <main className="about-page">
+    <main className="about-page" id="main-content" tabIndex={-1}>
       <p className="eyebrow">THE FOUNDATION</p>
       <h1>先统一行为，再表达风格。</h1>
       <p>

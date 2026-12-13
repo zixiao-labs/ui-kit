@@ -23,7 +23,7 @@ export const Route = createRootRoute({
     ],
   }),
   notFoundComponent: () => (
-    <main className="about-page">
+    <main className="about-page" id="main-content" tabIndex={-1}>
       <p className="eyebrow">404 / NOT FOUND</p>
       <h1>这个页面还不存在。</h1>
       <Link to="/">返回组件实验室 →</Link>
@@ -49,11 +49,18 @@ function Root() {
                 z
               </span>
               <span className="brand-name">
-                Zixiao Laboratories<small>UI Kits</small>
+                <span>
+                  Zixiao<span className="brand-suffix"> Laboratories</span>
+                </span>
+                <small>UI Kits</small>
               </span>
             </Link>
             <nav aria-label="主导航">
-              <Link to="/" activeOptions={{ exact: true }} activeProps={{ className: 'is-active' }}>
+              <Link
+                to="/"
+                activeOptions={{ exact: true, includeSearch: false }}
+                activeProps={{ className: 'is-active' }}
+              >
                 组件
               </Link>
               <Link to="/about" activeProps={{ className: 'is-active' }}>
@@ -63,11 +70,9 @@ function Root() {
             <span className="version-tag">React / TS</span>
             <ThemeModeSelect label="页面主题" compact />
           </header>
-          <div id="main-content" tabIndex={-1}>
-            <I18nProvider locale="zh-CN">
-              <Outlet />
-            </I18nProvider>
-          </div>
+          <I18nProvider locale="zh-CN">
+            <Outlet />
+          </I18nProvider>
           <footer className="site-footer">
             <span>Zixiao Laboratories UI Kits</span>
             <span>一套行为，多种表达 / React · TypeScript</span>

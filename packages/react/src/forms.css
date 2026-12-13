@@ -431,7 +431,8 @@
   width: 100%;
   height: 4px;
   border-radius: var(--zx-radius-full);
-  background: var(--zx-border);
+  /* The unfilled track must stay quieter than the value, even with ink borders. */
+  background: color-mix(in srgb, var(--zx-text) 10%, var(--zx-surface));
 }
 
 .zx-slider__fill {

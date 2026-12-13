@@ -1,7 +1,8 @@
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { Button, Select, Slider, Switch, ToastProvider } from '@zixiao-labs/ui-kits-solid'
 import { brandTheme, createTheme, themeToCSS } from '@zixiao-labs/ui-kits-solid/theme'
+import { directoryMatch, followDirectory } from '@zixiao-labs/ui-kits-shared/demo/directory'
 import { examples } from './examples'
 
 const styles = [
@@ -61,6 +62,7 @@ export function App() {
   const [preferences, setPreferences] = createSignal(readPreferences())
   const [selected, setSelected] = createSignal(componentFromURL())
   const [query, setQuery] = createSignal('')
+  let directory!: HTMLDivElement
   const [systemDark, setSystemDark] = createSignal(
     matchMedia('(prefers-color-scheme: dark)').matches,
   )
@@ -83,11 +85,22 @@ export function App() {
     `${active().code}\n\n// 应用入口只需加载一次样式\nimport '@zixiao-labs/ui-kits-solid/styles.css'\n\n// 将组件置于此作用域中\n// data-zx-style="${preferences().style}"\n// data-zx-color-mode="${dark() ? 'dark' : 'light'}"\n`
   const update = <K extends keyof Preferences>(key: K, value: Preferences[K]) =>
     setPreferences((current) => ({ ...current, [key]: value }))
-  function selectComponent(name: string) {
-    setSelected(name)
-    const url = new URL(location.href)
-    url.searchParams.set('component', name)
-    history.pushState(null, '', url)
+  createEffect(
+    on([selected, query], () => {
+      const stop = followDirectory(directory, query())
+      if (stop) onCleanup(stop)
+    }),
+  )
+  function selectComponent(name: string, focusContent = false) {
+    if (name !== selected()) {
+      setSelected(name)
+      const url = new URL(location.href)
+      url.searchParams.set('component', name)
+      url.hash = ''
+      history.pushState(null, '', url)
+      window.scrollTo(0, 0)
+    }
+    if (focusContent) document.getElementById('main-content')?.focus({ preventScroll: true })
   }
   async function copyText(text: string) {
     try {
@@ -127,10 +140,7 @@ export function App() {
       )
         return
       event.preventDefault()
-      const input = document.querySelector<HTMLInputElement>('.directory-search input')
-      if (input?.offsetParent) input.focus()
-      else
-        document.querySelector<HTMLButtonElement>('#mobile-component .zx-select__trigger')?.focus()
+      document.querySelector<HTMLInputElement>('.directory-search input')?.focus()
     }
     media.addEventListener('change', onMode)
     window.addEventListener('popstate', onPopState)
@@ -167,21 +177,50 @@ export function App() {
         <aside class="component-nav" aria-label="组件目录">
           <div class="directory-heading">
             <h2>组件目录</h2>
-            <span>{examples.length}</span>
+            <span aria-live="polite" aria-atomic="true">
+              {query().trim() ? `${filtered().length} / ` : ''}
+              {examples.length}
+            </span>
           </div>
-          <label class="directory-search">
-            <span class="zx-sr-only">检索组件</span>
+          <form
+            class="directory-search"
+            aria-label="组件检索"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const match = directoryMatch(query(), filtered())
+              if (match) selectComponent(match, true)
+            }}
+          >
             <input
+              aria-label="检索组件"
               type="search"
               placeholder="检索组件"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
             />
-            <kbd>/</kbd>
-          </label>
+            <kbd aria-hidden="true">/</kbd>
+          </form>
           <Show
             when={filtered().length}
-            fallback={<p class="empty-results">没有匹配的组件，试试中文分类或组件名</p>}
+            fallback={<output class="empty-results">没有匹配的组件，试试其他名称或分类</output>}
+          >
+            <Select
+              id="mobile-component"
+              class="mobile-directory"
+              label="选择组件"
+              placeholder={`${filtered().length} 个匹配`}
+              items={filtered().map((example) => ({ id: example.name, label: example.name }))}
+              value={selected()}
+              onChange={(name) => {
+                if (name) selectComponent(name)
+              }}
+            />
+          </Show>
+          <div
+            class="directory-groups"
+            ref={(element) => {
+              directory = element
+            }}
           >
             <For each={categories()}>
               {(category) => (
@@ -193,7 +232,7 @@ export function App() {
                         type="button"
                         class="directory-item"
                         aria-current={selected() === example.name ? 'page' : undefined}
-                        onClick={() => selectComponent(example.name)}
+                        onClick={(event) => selectComponent(example.name, event.detail === 0)}
                       >
                         {example.name}
                       </button>
@@ -202,36 +241,30 @@ export function App() {
                 </section>
               )}
             </For>
-          </Show>
-          <div class="directory-footnote">
-            Solid primitives
-            <br />
-            共享视觉，不共享框架运行时
           </div>
         </aside>
-        <main id="main-content">
-          <Select
-            id="mobile-component"
-            class="mobile-directory"
-            label="选择组件"
-            options={examples.map((example) => ({ id: example.name, label: example.name }))}
-            value={selected()}
-            onChange={(name) => {
-              if (name) selectComponent(name)
-            }}
-          />
+        <main>
           <div class="page-breadcrumb">
-            组件 <span aria-hidden="true">/</span> {active().category}{' '}
-            <span aria-hidden="true">/</span> <span>{active().name}</span>
+            组件 <span aria-hidden="true">/</span> {active().category}
+            <a class="theme-jump" href="#theme-customizer">
+              主题设置
+            </a>
           </div>
           <div class="page-heading">
             <div>
-              <h1>{active().name}</h1>
+              <h1 id="main-content" tabindex="-1">
+                {active().name}
+              </h1>
               <p>{active().description}</p>
             </div>
             <span class="source-label">Solid / TSX</span>
           </div>
-          <section class="preview-panel" aria-labelledby="preview-heading">
+          <section
+            class="preview-panel"
+            id="interactive"
+            tabindex="-1"
+            aria-labelledby="preview-heading"
+          >
             <div class="panel-heading">
               <h2 id="preview-heading">交互预览</h2>
               <span>
@@ -275,12 +308,13 @@ export function App() {
             </p>
           </section>
         </main>
-        <aside class="theme-panel" aria-label="主题设置">
+        <aside class="theme-panel" id="theme-customizer" tabindex="-1" aria-label="主题设置">
           <div class="theme-heading">
             <h2>主题设置</h2>
-            <span>7 种风格</span>
+            <a class="theme-jump" href="#interactive">
+              返回预览
+            </a>
           </div>
-          <p class="theme-intro">相同的组件，切换表达方式</p>
           <Select
             label="全局风格"
             options={styles}
