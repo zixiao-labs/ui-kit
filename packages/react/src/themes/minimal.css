@@ -1,14 +1,24 @@
 [data-zx-style='minimal'] {
+  --zx-control-border: #7b877e;
   --zx-accent: #25563f;
   --zx-accent-hover: #19452f;
+  --zx-tonal: #e3ede5;
+  --zx-on-tonal: #193124;
   --zx-focus: #2c7552;
+  --zx-radius-sm: 4px;
+  --zx-radius-md: 6px;
+  --zx-radius-lg: 8px;
+  --zx-radius-full: 6px;
 }
 
 [data-zx-style='minimal'][data-zx-color-mode='dark'] {
   --zx-surface: #1a211d;
   --zx-surface-subtle: #242e27;
+  --zx-control-border: #82998a;
   --zx-accent: #a7d8b8;
   --zx-accent-hover: #c0e9cd;
   --zx-on-accent: #193124;
+  --zx-tonal: #304b3c;
+  --zx-on-tonal: #d9f2e1;
   --zx-focus: #b6e8c8;
 }

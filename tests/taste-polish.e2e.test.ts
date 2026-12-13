@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from '@lightning-js/lightning'
 import { chromium, webkit } from 'playwright'
 import type { Browser, Page } from 'playwright'
 import { styleOptions } from '../apps/demo/src/style-options'
+import { contrastRatio } from '../packages/react/src/theme'
 import { startDemo } from './dev-server'
 
 type Framework = 'react' | 'solid'
@@ -94,7 +95,89 @@ async function stateColors(page: Page, selector: string) {
 }
 
 for (const framework of ['react', 'solid'] as const) {
+  test(`${framework} directory keeps the current item visible and supports search, back and preview jumps`, async () => {
+    const page = await open(framework, 'Tabs', 'light')
+    try {
+      const currentVisible = () =>
+        page.locator('.directory-groups').evaluate((list) => {
+          const item = list.querySelector('[aria-current="page"]')?.getBoundingClientRect()
+          const bounds = list.getBoundingClientRect()
+          return !!item && item.top >= bounds.top && item.bottom <= bounds.bottom
+        })
+      await expect.poll(currentVisible).toBe(true)
+      await page.locator('.skip-link').press('Enter')
+      const focusedId = () => page.evaluate(() => document.activeElement?.id)
+      await expect.poll(focusedId).toBe('main-content')
+
+      const search = page.getByRole('searchbox', { name: '检索组件', exact: true })
+      await search.fill('button')
+      expect(await page.locator('.directory-groups button').count()).toBeGreaterThan(1)
+      await search.press('Enter')
+      await expect.poll(() => page.locator('h1').textContent()).toBe('Button')
+      await expect.poll(focusedId).toBe('main-content')
+      await search.fill('')
+      await page.goBack()
+      await expect.poll(() => page.locator('h1').textContent()).toBe('Tabs')
+      await expect.poll(currentVisible).toBe(true)
+
+      await page.setViewportSize({ width: 320, height: 720 })
+      await search.fill('no-such-component')
+      expect(await page.getByText(/没有匹配的组件/).isVisible()).toBe(true)
+      const picker = page.getByRole('button', { name: /选择组件/ })
+      expect(await picker.count()).toBe(0)
+      await search.fill('modal')
+      await picker.click()
+      await page.getByRole('option', { name: 'Modal', exact: true }).click()
+      await expect.poll(() => page.locator('h1').textContent()).toBe('Modal')
+      await page.getByRole('link', { name: '主题设置' }).click()
+      await expect.poll(focusedId).toBe('theme-customizer')
+      await page.getByRole('link', { name: '返回预览' }).click()
+      await expect.poll(focusedId).toBe('interactive')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      )
+      await search.fill('')
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await expect.poll(currentVisible).toBe(true)
+    } finally {
+      await page.close()
+    }
+  })
+
   for (const mode of ['light', 'dark'] as const) {
+    test(`${framework} keeps tab labels, indicators and control edges distinct in all seven ${mode} themes`, async () => {
+      const page = await open(framework, 'Tabs', mode)
+      try {
+        const tab = page.getByRole('tab', { selected: true }).first()
+        for (const { id } of styleOptions) {
+          await chooseStyle(page, framework, id)
+          const colors = await tab.evaluate((element) => {
+            const css = getComputedStyle(element)
+            const token = (name: string) => css.getPropertyValue(`--zx-${name}`).trim()
+            return {
+              surface: token('surface-raised'),
+              tray: token('surface-subtle'),
+              text: token('accent-ink'),
+              muted: token('muted'),
+              marks: [token('indicator'), token('control-border'), token('selection-border')],
+            }
+          })
+          expect(contrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(4.5)
+          expect(contrastRatio(colors.muted, colors.tray)).toBeGreaterThanOrEqual(4.5)
+          for (const mark of colors.marks) {
+            expect(contrastRatio(mark, colors.tray)).toBeGreaterThanOrEqual(3)
+          }
+          expect(await tab.locator('.zx-tabs__indicator').isVisible()).toBe(true)
+          if (framework === 'react') {
+            const tonal = page.locator('.zx-tabs[data-variant="tonal"] .zx-tabs__indicator')
+            expect(await tonal.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none')
+          }
+        }
+      } finally {
+        await page.close()
+      }
+    })
+
     test(`${framework} keeps selected toggle hover readable in all seven ${mode} themes`, async () => {
       const page = await open(framework, 'ToggleButton', mode)
       const selector = `${framework === 'react' ? '.demo-stage' : '.preview-canvas'} .zx-toggle-button[aria-pressed='true']`
@@ -185,6 +268,13 @@ for (const framework of ['react', 'solid'] as const) {
     try {
       for (const { id } of styleOptions) {
         await chooseStyle(page, framework, id)
+        if (framework === 'react' && id === 'endfield') {
+          const dock = page.locator('.preview-toolbar .theme-mode-control')
+          const ink = await dock.evaluate((el) => getComputedStyle(el).color)
+          expect(await dock.getByRole('button').evaluate((el) => getComputedStyle(el).color)).toBe(
+            ink,
+          )
+        }
         for (const width of [1440, 1024, 820, 768, 390, 320, 720]) {
           await page.setViewportSize({ width, height: width === 720 ? 450 : 900 })
           await page.evaluate(() => window.scrollTo(0, 0))

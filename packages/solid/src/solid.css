@@ -1,5 +1,8 @@
 /* Solid/Kobalte state and native-semantic adapters; shared visual tokens stay unchanged. */
-.zx-solid :is(button, a, summary, [role='tab'], [role='option'], [role='menuitem']):focus-visible {
+.zx-solid
+  :is(button, a, summary, [role='option'], [role='menuitem']):not(
+    :where(.zx-tabs__tab, .zx-pagination__button)
+  ):focus-visible {
   outline: 2px solid var(--zx-focus);
   outline-offset: 2px;
 }
@@ -42,21 +45,8 @@
   outline-offset: 2px;
 }
 
-.zx-tabs__tab[data-selected]::after {
-  position: absolute;
-  inset: auto 16px 0;
-  height: 3px;
-  border-radius: var(--zx-radius-sm);
-  background: var(--zx-indicator);
-  content: '';
-}
-
-.zx-tabs[data-variant='tonal'] .zx-tabs__tab[data-selected] {
-  background: var(--zx-tonal);
-}
-
-.zx-tabs[data-variant='tonal'] .zx-tabs__tab::after {
-  content: none;
+.zx-solid .zx-tabs__tab:not([data-selected]) > .zx-tabs__indicator {
+  display: none;
 }
 
 .zx-disclosure__panel {

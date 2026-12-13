@@ -176,6 +176,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--zx-tonal);
+  box-shadow: inset 0 0 0 var(--zx-border-width) var(--zx-selection-border);
 }
 
 .zx-tabs__panel {
@@ -277,6 +278,7 @@
 .zx-pagination__button[aria-current='page'] {
   color: var(--zx-on-tonal);
   background: var(--zx-tonal);
+  border-color: var(--zx-selection-border);
 }
 
 .zx-pagination__ellipsis {
@@ -653,6 +655,14 @@
 .zx-tabs__panel:is([data-focus-visible], :focus-visible) {
   outline: 2px solid var(--zx-focus);
   outline-offset: -2px;
+}
+
+/* Separate keyboard focus from selection, including light fills in dark mode. */
+.zx-tabs[data-variant='tonal']
+  .zx-tabs__tab[data-selected]:is([data-focus-visible], :focus-visible),
+.zx-pagination__button[aria-current='page']:is([data-focus-visible], :focus-visible) {
+  outline-color: var(--zx-on-tonal);
+  outline-offset: -4px;
 }
 
 :is(

@@ -60,6 +60,9 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
+#theme-customizer:focus-visible,
+#main-content:focus-visible,
+#interactive:focus-visible,
 pre:focus-visible {
   outline: 2px solid var(--zx-focus);
   outline-offset: 4px;

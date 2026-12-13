@@ -31,6 +31,7 @@
   color: var(--muted);
 }
 .directory-search input {
+  align-self: stretch;
   width: 100%;
   min-width: 0;
   padding: 8px 0;
@@ -38,6 +39,10 @@
   color: var(--ink);
   border: 0;
   font-size: 14px;
+}
+.directory-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .directory-search:focus-within {
   outline: 2px solid var(--zx-focus);
@@ -48,6 +53,7 @@
 }
 .directory-groups {
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   padding-right: 4px;
 }
@@ -74,7 +80,11 @@
   color: var(--muted);
   background: transparent;
   font: 400 14px/20px var(--zx-font);
+  overflow-wrap: anywhere;
   transition: background-color 160ms var(--zx-motion-easing);
+}
+.directory-group button:focus-visible {
+  outline-offset: -2px;
 }
 .directory-group button:hover {
   color: var(--ink);
@@ -180,7 +190,7 @@
   .component-directory {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: end;
+    align-items: center;
     max-height: none;
     gap: 12px;
   }
@@ -190,6 +200,14 @@
   }
   .directory-search {
     margin: 0;
+  }
+  .directory-search input {
+    font-size: 16px;
+  }
+  .directory-empty {
+    padding: 0;
+    font-size: 13px;
+    line-height: 20px;
   }
   .mobile-component-picker {
     display: grid;
@@ -207,6 +225,11 @@
     background: var(--page);
     color: var(--ink);
     font-size: 14px;
+  }
+  .mobile-component-picker .zx-select-value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .page-intro {
     position: relative;

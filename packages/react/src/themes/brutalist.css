@@ -7,8 +7,19 @@
   --zx-accent: #e5f36a;
   --zx-accent-hover: #d6e457;
   --zx-on-accent: #24251c;
+  /* Acid is a fill on paper. Small marks need the same ink as the type. */
+  --zx-accent-ink: var(--zx-text);
+  --zx-indicator: var(--zx-accent-ink);
+  --zx-selection-border: var(--zx-accent-ink);
+  --zx-selection-shadow: inset 0 0 0 2px var(--zx-selection-border);
   --zx-focus: #52600c;
   --zx-radius: 0px;
+  --zx-radius-sm: 0px;
+  --zx-radius-md: 0px;
+  --zx-radius-lg: 0px;
+  --zx-radius-full: 0px;
+  --zx-switch-radius: 0px;
+  --zx-slider-thumb-radius: 0px;
   --zx-border-width: 2px;
   --zx-solid-border: var(--zx-border);
   --zx-shadow: 3px 3px 0 var(--zx-border);
@@ -24,5 +35,6 @@
   --zx-accent: #e5f36a;
   --zx-accent-hover: #f0fa9d;
   --zx-on-accent: #24251c;
+  --zx-accent-ink: var(--zx-accent);
   --zx-focus: #e5f36a;
 }

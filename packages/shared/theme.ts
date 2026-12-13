@@ -109,6 +109,7 @@ export function createTheme(
   const supporting = TonalPalette.fromInt(argbFromHex(secondary))
   const tone = (palette: TonalPalette, value: number) => hexFromArgb(palette.tone(value))
   const onAccent = foreground(primary)
+  const accentInk = tone(accent, dark ? 80 : 35)
   return {
     '--zx-accent': primary.toLowerCase(),
     '--zx-on-accent': onAccent,
@@ -116,7 +117,9 @@ export function createTheme(
       accent,
       Math.max(0, Math.min(100, seed.tone + (onAccent === '#000000' ? 5 : -5))),
     ),
-    '--zx-accent-ink': tone(accent, dark ? 80 : 35),
+    '--zx-accent-ink': accentInk,
+    '--zx-indicator': accentInk,
+    '--zx-selection-border': accentInk,
     '--zx-secondary': secondary.toLowerCase(),
     '--zx-on-secondary': foreground(secondary),
     '--zx-tonal': tone(supporting, dark ? 80 : 90),

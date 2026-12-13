@@ -594,7 +594,7 @@
   display: inline-block;
   width: 24px;
   height: 24px;
-  border: 3px solid var(--zx-border);
+  border: 3px solid var(--zx-surface-subtle);
   border-top-color: var(--zx-indicator);
   border-radius: 50%;
   animation: zx-spin 700ms linear infinite;
@@ -1234,7 +1234,8 @@
   width: 100%;
   height: 4px;
   border-radius: var(--zx-radius-full);
-  background: var(--zx-border);
+  /* The unfilled track must stay quieter than the value, even with ink borders. */
+  background: color-mix(in srgb, var(--zx-text) 10%, var(--zx-surface));
 }
 
 .zx-slider__fill {
@@ -2019,6 +2020,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--zx-tonal);
+  box-shadow: inset 0 0 0 var(--zx-border-width) var(--zx-selection-border);
 }
 
 .zx-tabs__panel {
@@ -2120,6 +2122,7 @@
 .zx-pagination__button[aria-current='page'] {
   color: var(--zx-on-tonal);
   background: var(--zx-tonal);
+  border-color: var(--zx-selection-border);
 }
 
 .zx-pagination__ellipsis {
@@ -2496,6 +2499,14 @@
 .zx-tabs__panel:is([data-focus-visible], :focus-visible) {
   outline: 2px solid var(--zx-focus);
   outline-offset: -2px;
+}
+
+/* Separate keyboard focus from selection, including light fills in dark mode. */
+.zx-tabs[data-variant='tonal']
+  .zx-tabs__tab[data-selected]:is([data-focus-visible], :focus-visible),
+.zx-pagination__button[aria-current='page']:is([data-focus-visible], :focus-visible) {
+  outline-color: var(--zx-on-tonal);
+  outline-offset: -4px;
 }
 
 :is(
@@ -3142,8 +3153,19 @@
   --zx-accent: #e5f36a;
   --zx-accent-hover: #d6e457;
   --zx-on-accent: #24251c;
+  /* Acid is a fill on paper. Small marks need the same ink as the type. */
+  --zx-accent-ink: var(--zx-text);
+  --zx-indicator: var(--zx-accent-ink);
+  --zx-selection-border: var(--zx-accent-ink);
+  --zx-selection-shadow: inset 0 0 0 2px var(--zx-selection-border);
   --zx-focus: #52600c;
   --zx-radius: 0px;
+  --zx-radius-sm: 0px;
+  --zx-radius-md: 0px;
+  --zx-radius-lg: 0px;
+  --zx-radius-full: 0px;
+  --zx-switch-radius: 0px;
+  --zx-slider-thumb-radius: 0px;
   --zx-border-width: 2px;
   --zx-solid-border: var(--zx-border);
   --zx-shadow: 3px 3px 0 var(--zx-border);
@@ -3159,6 +3181,7 @@
   --zx-accent: #e5f36a;
   --zx-accent-hover: #f0fa9d;
   --zx-on-accent: #24251c;
+  --zx-accent-ink: var(--zx-accent);
   --zx-focus: #e5f36a;
 }
 
@@ -3483,17 +3506,27 @@
 }
 
 [data-zx-style='minimal'] {
+  --zx-control-border: #7b877e;
   --zx-accent: #25563f;
   --zx-accent-hover: #19452f;
+  --zx-tonal: #e3ede5;
+  --zx-on-tonal: #193124;
   --zx-focus: #2c7552;
+  --zx-radius-sm: 4px;
+  --zx-radius-md: 6px;
+  --zx-radius-lg: 8px;
+  --zx-radius-full: 6px;
 }
 
 [data-zx-style='minimal'][data-zx-color-mode='dark'] {
   --zx-surface: #1a211d;
   --zx-surface-subtle: #242e27;
+  --zx-control-border: #82998a;
   --zx-accent: #a7d8b8;
   --zx-accent-hover: #c0e9cd;
   --zx-on-accent: #193124;
+  --zx-tonal: #304b3c;
+  --zx-on-tonal: #d9f2e1;
   --zx-focus: #b6e8c8;
 }
 
@@ -3501,13 +3534,19 @@
   --zx-surface: #faf7ff;
   --zx-surface-subtle: #efe8f8;
   --zx-text: #37284a;
-  --zx-muted: #766482;
+  --zx-muted: #73607f;
   --zx-border: #dfd2ed;
+  --zx-control-border: #917da4;
   --zx-accent: #71509a;
   --zx-accent-hover: #5e3c86;
   --zx-on-accent: #ffffff;
+  --zx-tonal: #e6d8f5;
+  --zx-on-tonal: #43295e;
   --zx-focus: #8762b4;
   --zx-radius: 999px;
+  --zx-radius-sm: 10px;
+  --zx-radius-md: 16px;
+  --zx-radius-lg: 20px;
   --zx-shadow: 0 4px 12px rgb(88 52 123 / 12%);
 }
 
@@ -3517,9 +3556,12 @@
   --zx-text: #f2eafa;
   --zx-muted: #c1afd1;
   --zx-border: #665275;
+  --zx-control-border: #a48cb9;
   --zx-accent: #d6b7f4;
   --zx-accent-hover: #e5d0fa;
   --zx-on-accent: #342045;
+  --zx-tonal: #4e3963;
+  --zx-on-tonal: #f2eafa;
   --zx-focus: #d6b7f4;
   --zx-shadow: 0 4px 12px rgb(0 0 0 / 14%);
 }

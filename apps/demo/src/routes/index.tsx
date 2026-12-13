@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ArrowUpRight, ChevronRight, Copy, Magnifier } from '@gravity-ui/icons'
 import { Select } from '@zixiao-labs/ui-kits-react'
+import { directoryMatch, followDirectory } from '@zixiao-labs/ui-kits-shared/demo/directory'
 import { useTheme } from '../theme'
 import { ThemePanel } from '../theme-panel'
 import { ThemeModeSelect } from '../theme-mode-select'
@@ -75,6 +76,7 @@ function Home() {
   const { component } = Route.useSearch()
   const navigate = useNavigate({ from: '/' })
   const [query, setQuery] = useState('')
+  const directory = useRef<HTMLDivElement>(null)
   const [copyResult, setCopyResult] = useState<{ code: string; state: 'copied' | 'error' } | null>(
     null,
   )
@@ -97,9 +99,15 @@ export function ThemedScope({ children }: { children: ReactNode }) {
   )
 }`
   const copyState = copyResult?.code === code ? copyResult.state : 'idle'
-  function select(name: string) {
-    setCopyResult(null)
-    void navigate({ search: { component: name }, replace: true })
+  useEffect(() => {
+    if (directory.current) return followDirectory(directory.current, query)
+  }, [active.name, query])
+  async function select(name: string, focusContent = false) {
+    if (name !== active.name) {
+      setCopyResult(null)
+      await navigate({ search: { component: name } })
+    }
+    if (focusContent) document.getElementById('main-content')?.focus({ preventScroll: true })
   }
   async function copyCode() {
     try {
@@ -114,9 +122,20 @@ export function ThemedScope({ children }: { children: ReactNode }) {
       <aside className="catalog-nav component-directory" aria-label="组件目录">
         <div className="directory-heading">
           <span>组件目录</span>
-          <span>{componentExamples.length}</span>
+          <span aria-live="polite" aria-atomic="true">
+            {query.trim() ? `${filtered.length} / ` : ''}
+            {componentExamples.length}
+          </span>
         </div>
-        <label className="directory-search">
+        <form
+          className="directory-search"
+          aria-label="组件检索"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const match = directoryMatch(query, filtered)
+            if (match) void select(match, true)
+          }}
+        >
           <Magnifier aria-hidden="true" />
           <input
             aria-label="检索组件"
@@ -125,18 +144,20 @@ export function ThemedScope({ children }: { children: ReactNode }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="检索组件"
           />
-        </label>
-        <Select
-          className="mobile-component-picker"
-          label="选择组件"
-          placeholder="选择匹配组件"
-          value={filtered.some((item) => item.name === active.name) ? active.name : null}
-          onChange={(value) => {
-            if (value) select(value)
-          }}
-          items={filtered.map(({ name }) => ({ id: name, label: name }))}
-        />
-        <div className="directory-groups">
+        </form>
+        {filtered.length > 0 && (
+          <Select
+            className="mobile-component-picker"
+            label="选择组件"
+            placeholder={`${filtered.length} 个匹配`}
+            value={filtered.some((item) => item.name === active.name) ? active.name : null}
+            onChange={(value) => {
+              if (value) void select(value)
+            }}
+            items={filtered.map(({ name }) => ({ id: name, label: name }))}
+          />
+        )}
+        <div className="directory-groups" ref={directory}>
           {categoryOrder.map((category) => {
             const items = filtered
               .filter((item) => item.category.toLowerCase() === category.toLowerCase())
@@ -150,7 +171,7 @@ export function ThemedScope({ children }: { children: ReactNode }) {
                       type="button"
                       key={item.name}
                       aria-current={active.name === item.name ? 'page' : undefined}
-                      onClick={() => select(item.name)}
+                      onClick={(event) => void select(item.name, event.detail === 0)}
                     >
                       {item.name}
                     </button>
@@ -161,7 +182,7 @@ export function ThemedScope({ children }: { children: ReactNode }) {
           })}
         </div>
         {filtered.length === 0 && (
-          <output className="directory-empty">没有匹配的组件，请换个名称</output>
+          <output className="directory-empty">没有匹配的组件，试试其他名称或分类</output>
         )}
       </aside>
       <div className="catalog-content">
@@ -171,7 +192,9 @@ export function ThemedScope({ children }: { children: ReactNode }) {
               组件 <ChevronRight aria-hidden="true" />{' '}
               {categoryLabels[active.category] ?? active.category}
             </p>
-            <h1>{active.name}</h1>
+            <h1 id="main-content" tabIndex={-1}>
+              {active.name}
+            </h1>
             <p className="intro-description">{active.description.replace(/。$/, '')}</p>
           </div>
           <a
@@ -185,15 +208,16 @@ export function ThemedScope({ children }: { children: ReactNode }) {
         </div>
         <div className="workspace-toolbar">
           <GlobalStyleSelect />
-          <a href="#theme-composition">风格混用实验</a>
+          <nav className="page-toc" aria-label="本页内容">
+            <a href="#usage">使用代码</a>
+            <a href="#theme-composition">风格混用</a>
+            <a href="#theme-customizer">主题设置</a>
+          </nav>
         </div>
         {active.name !== 'Button' && (
-          <div className="section-heading" id="interactive">
-            <h2>交互预览</h2>
-            <div className="preview-selectors">
-              <StyleSelect />
-              <ThemeModeSelect label="样本主题" />
-            </div>
+          <div className="section-heading preview-selectors" id="interactive" tabIndex={-1}>
+            <StyleSelect />
+            <ThemeModeSelect label="样本主题" />
           </div>
         )}
         {active.name === 'Button' ? (
@@ -208,9 +232,9 @@ export function ThemedScope({ children }: { children: ReactNode }) {
               style={previewStyle}
             >
               <div className="demo-heading">
-                <span>预览</span>
+                <h2>交互预览</h2>
                 <span>
-                  {sampleStyle.name} / {dark ? 'Dark' : 'Light'}
+                  {sampleStyle.name} / {dark ? '深色' : '浅色'}
                 </span>
               </div>
               <div className="demo-stage">{active.demo}</div>

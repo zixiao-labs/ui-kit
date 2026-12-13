@@ -48,9 +48,8 @@ import '@zixiao-labs/ui-kits-react/styles.css'${previewImport}${withIcon ? "\nim
     <div className="button-playground">
       <div>
         <section id="button" className="component-section" aria-labelledby="button-title">
-          <div className="section-heading" id="interactive">
+          <div className="section-heading" id="interactive" tabIndex={-1}>
             <h2 id="button-title">交互预览</h2>
-            <span className="section-caption">原生语义 · 键盘可用</span>
           </div>
 
           <div className="playground">
