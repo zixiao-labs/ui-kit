@@ -9,3 +9,4 @@ playwright-report
 test-results
 coverage
 packages/solid/styles/
+packages/vue/styles/

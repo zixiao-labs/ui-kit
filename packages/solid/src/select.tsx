@@ -1,6 +1,7 @@
-import { For, Show, splitProps } from 'solid-js'
+import { createMemo, For, Show, splitProps } from 'solid-js'
+import type { JSX } from 'solid-js'
 import { Select as KSelect } from '@kobalte/core/select'
-import { Combobox as KCombobox } from '@kobalte/core/combobox'
+import { Combobox as KCombobox, useComboboxContext } from '@kobalte/core/combobox'
 import { Listbox as KListbox } from '@kobalte/core/listbox'
 import { Icon } from './icons'
 import { fieldsetDisabled } from './fieldset-context'
@@ -10,14 +11,18 @@ import { cx } from './utils'
 export interface SelectOption {
   id: string
   label: string
+  icon?: JSX.Element
   disabled?: boolean
   description?: string
 }
-export interface SelectProps {
-  options: SelectOption[]
+type PickerItems =
+  | { items: readonly SelectOption[]; options?: never }
+  | { items?: never; /** @deprecated Use items. */ options: readonly SelectOption[] }
+
+export type SelectProps = PickerItems & {
   label: string
   value?: string | null
-  defaultValue?: string
+  defaultValue?: string | null
   onChange?: (id: string | null) => void
   placeholder?: string
   description?: string
@@ -30,29 +35,44 @@ export interface SelectProps {
   id?: string
   class?: string
 }
+
+function OptionIcon(props: { icon?: JSX.Element }) {
+  return (
+    <Show when={props.icon}>
+      <span class="zx-picker-option-icon" aria-hidden="true">
+        {props.icon}
+      </span>
+    </Show>
+  )
+}
+
+const fieldKeys = [
+  'items',
+  'options',
+  'value',
+  'defaultValue',
+  'onChange',
+  'label',
+  'placeholder',
+  'description',
+  'errorMessage',
+  'class',
+] as const
+
 export function Select(props: SelectProps) {
   const disabled = fieldsetDisabled(() => props.disabled)
-  const [local, rest] = splitProps(props, [
-    'options',
-    'value',
-    'defaultValue',
-    'onChange',
-    'label',
-    'placeholder',
-    'description',
-    'errorMessage',
-    'class',
-  ])
+  const [local, rest] = splitProps(props, fieldKeys)
   const theme = portalTheme()
+  const items = createMemo(() => [...(local.items ?? local.options ?? [])])
   const selected = (id: string | null | undefined) =>
-    local.options.find((option) => option.id === id) ?? null
+    items().find((option) => option.id === id) ?? null
   return (
     <span ref={theme.ref} style={{ display: 'contents' }}>
       <KSelect<SelectOption>
         {...rest}
         disabled={disabled()}
-        class={cx('zx-field zx-solid', local.class)}
-        options={local.options}
+        class={cx('zx-picker-field zx-solid', local.class)}
+        options={items()}
         optionValue="id"
         optionTextValue="label"
         optionDisabled="disabled"
@@ -61,58 +81,68 @@ export function Select(props: SelectProps) {
         onChange={(option) => local.onChange?.(option?.id ?? null)}
         placeholder={local.placeholder ?? '请选择'}
         itemComponent={(itemProps) => (
-          <KSelect.Item item={itemProps.item} class="zx-listbox__item">
-            <KSelect.ItemLabel>{itemProps.item.rawValue.label}</KSelect.ItemLabel>
-            <KSelect.ItemIndicator class="zx-listbox__check">
+          <KSelect.Item item={itemProps.item} class="zx-picker-option">
+            <OptionIcon icon={itemProps.item.rawValue.icon} />
+            <KSelect.ItemLabel class="zx-picker-option-label">
+              {itemProps.item.rawValue.label}
+            </KSelect.ItemLabel>
+            <KSelect.ItemIndicator class="zx-picker-option-check">
               <Icon name="check" />
             </KSelect.ItemIndicator>
           </KSelect.Item>
         )}
       >
-        <KSelect.Label class="zx-label">{local.label}</KSelect.Label>
+        <KSelect.Label class="zx-picker-label">{local.label}</KSelect.Label>
         <KSelect.HiddenSelect />
-        <KSelect.Trigger class="zx-input zx-select__trigger">
-          <KSelect.Value<SelectOption>>{(state) => state.selectedOption()?.label}</KSelect.Value>
-          <KSelect.Icon>
-            <Icon name="chevron" />
-          </KSelect.Icon>
+        <KSelect.Trigger class="zx-picker-control zx-select-trigger zx-select__trigger">
+          <KSelect.Value<SelectOption> class="zx-select-value">
+            {(state) => state.selectedOption()?.label}
+          </KSelect.Value>
+          <Icon name="chevron" />
         </KSelect.Trigger>
         <Show when={local.description}>
-          <KSelect.Description class="zx-description">{local.description}</KSelect.Description>
+          <KSelect.Description class="zx-picker-help">{local.description}</KSelect.Description>
         </Show>
-        <KSelect.ErrorMessage class="zx-error-message">{local.errorMessage}</KSelect.ErrorMessage>
+        <KSelect.ErrorMessage class="zx-picker-error">{local.errorMessage}</KSelect.ErrorMessage>
         <KSelect.Portal mount={theme.mount()}>
-          <KSelect.Content class="zx-popover zx-select__content zx-solid" {...theme.attributes()}>
-            <KSelect.Listbox class="zx-menu" />
+          <KSelect.Content
+            class="zx-picker-popover zx-options-popover zx-select__content zx-solid"
+            {...theme.attributes()}
+          >
+            <KSelect.Listbox class="zx-picker-options" />
           </KSelect.Content>
         </KSelect.Portal>
       </KSelect>
     </span>
   )
 }
-export function ComboBox(props: SelectProps) {
+
+export type ComboBoxProps = SelectProps & { emptyMessage?: string }
+
+function ComboBoxEmpty(props: { message?: string }) {
+  const context = useComboboxContext()
+  return (
+    <Show when={[...context.listState().collection()].length === 0}>
+      <output class="zx-picker-empty">{props.message ?? '没有匹配的结果'}</output>
+    </Show>
+  )
+}
+
+export function ComboBox(props: ComboBoxProps) {
   const disabled = fieldsetDisabled(() => props.disabled)
-  const [local, rest] = splitProps(props, [
-    'options',
-    'value',
-    'defaultValue',
-    'onChange',
-    'label',
-    'placeholder',
-    'description',
-    'errorMessage',
-    'class',
-  ])
+  const [local, rest] = splitProps(props, [...fieldKeys, 'emptyMessage'])
   const theme = portalTheme()
+  const items = createMemo(() => [...(local.items ?? local.options ?? [])])
   const selected = (id: string | null | undefined) =>
-    local.options.find((option) => option.id === id) ?? null
+    items().find((option) => option.id === id) ?? null
   return (
     <span ref={theme.ref} style={{ display: 'contents' }}>
       <KCombobox<SelectOption>
         {...rest}
         disabled={disabled()}
-        class={cx('zx-field zx-solid', local.class)}
-        options={local.options}
+        class={cx('zx-picker-field zx-solid', local.class)}
+        options={items()}
+        allowsEmptyCollection
         optionValue="id"
         optionTextValue="label"
         optionLabel="label"
@@ -121,31 +151,41 @@ export function ComboBox(props: SelectProps) {
         defaultValue={selected(local.defaultValue) ?? undefined}
         onChange={(option) => local.onChange?.(option?.id ?? null)}
         itemComponent={(itemProps) => (
-          <KCombobox.Item item={itemProps.item} class="zx-listbox__item">
-            <KCombobox.ItemLabel>{itemProps.item.rawValue.label}</KCombobox.ItemLabel>
-            <KCombobox.ItemIndicator class="zx-listbox__check">
+          <KCombobox.Item item={itemProps.item} class="zx-picker-option">
+            <OptionIcon icon={itemProps.item.rawValue.icon} />
+            <KCombobox.ItemLabel class="zx-picker-option-label">
+              {itemProps.item.rawValue.label}
+            </KCombobox.ItemLabel>
+            <KCombobox.ItemIndicator class="zx-picker-option-check">
               <Icon name="check" />
             </KCombobox.ItemIndicator>
           </KCombobox.Item>
         )}
       >
-        <KCombobox.Label class="zx-label">{local.label}</KCombobox.Label>
+        <KCombobox.Label class="zx-picker-label">{local.label}</KCombobox.Label>
         <KCombobox.HiddenSelect />
-        <KCombobox.Control class="zx-input-group">
-          <KCombobox.Input class="zx-input" placeholder={local.placeholder ?? '搜索选项'} />
-          <KCombobox.Trigger class="zx-field-button" aria-label="显示选项">
+        <KCombobox.Control class="zx-picker-control">
+          <KCombobox.Input
+            class="zx-picker-input"
+            placeholder={local.placeholder ?? '搜索并选择'}
+          />
+          <KCombobox.Trigger class="zx-picker-icon-button" aria-label="显示选项">
             <Icon name="chevron" />
           </KCombobox.Trigger>
         </KCombobox.Control>
         <Show when={local.description}>
-          <KCombobox.Description class="zx-description">{local.description}</KCombobox.Description>
+          <KCombobox.Description class="zx-picker-help">{local.description}</KCombobox.Description>
         </Show>
-        <KCombobox.ErrorMessage class="zx-error-message">
+        <KCombobox.ErrorMessage class="zx-picker-error">
           {local.errorMessage}
         </KCombobox.ErrorMessage>
         <KCombobox.Portal mount={theme.mount()}>
-          <KCombobox.Content class="zx-popover zx-select__content zx-solid" {...theme.attributes()}>
-            <KCombobox.Listbox class="zx-menu" />
+          <KCombobox.Content
+            class="zx-picker-popover zx-options-popover zx-select__content zx-solid"
+            {...theme.attributes()}
+          >
+            <KCombobox.Listbox class="zx-picker-options" />
+            <ComboBoxEmpty message={local.emptyMessage} />
           </KCombobox.Content>
         </KCombobox.Portal>
       </KCombobox>

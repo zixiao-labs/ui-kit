@@ -1,0 +1,24 @@
+.zx-native-modal {
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 48px));
+  padding: 0;
+  color: var(--zx-text);
+}
+
+.zx-native-modal::backdrop {
+  background: var(--zx-scrim);
+}
+
+.zx-choice:has(input:focus-visible) :is(.zx-checkbox__box, .zx-switch__track) {
+  outline: 2px solid var(--zx-focus);
+  outline-offset: 4px;
+}
+
+.zx-choice:hover:not([data-invalid], :has(:disabled)) :is(.zx-checkbox__box, .zx-switch__track) {
+  border-color: var(--zx-selection-border);
+}
+
+.zx-choice:has(:disabled):not([data-disabled]) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

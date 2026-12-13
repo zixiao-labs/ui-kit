@@ -1,4 +1,15 @@
-import { createContext, createSignal, For, Show, splitProps, useContext } from 'solid-js'
+import {
+  createContext,
+  createComputed,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  Show,
+  splitProps,
+  Switch as MatchSwitch,
+  useContext,
+} from 'solid-js'
 import type { ComponentProps, JSX } from 'solid-js'
 import { Dialog as KDialog } from '@kobalte/core/dialog'
 import { Popover as KPopover } from '@kobalte/core/popover'
@@ -9,18 +20,33 @@ import { Collapsible as KCollapsible } from '@kobalte/core/collapsible'
 import { DropdownMenu as KMenu } from '@kobalte/core/dropdown-menu'
 import { Icon } from './icons'
 import { FloatingPortalMount, portalTheme } from './portal-theme'
-import { cx } from './utils'
+import { controllable, cx } from './utils'
+import { paginationWindow } from '../../shared/pagination'
+
+function ItemLabel(props: { label: JSX.Element; icon?: JSX.Element }) {
+  return (
+    <>
+      <Show when={props.icon}>
+        <span class="zx-navigation-icon" aria-hidden="true">
+          {props.icon}
+        </span>
+      </Show>
+      <span class="zx-navigation-label">{props.label}</span>
+    </>
+  )
+}
 
 export interface TabItem {
   id: string
   label: JSX.Element
   content: JSX.Element
+  icon?: JSX.Element
   disabled?: boolean
 }
 export type TabsProps = Omit<ComponentProps<typeof KTabs<'div'>>, 'children'> & {
-  items: TabItem[]
+  items: readonly TabItem[]
   label: string
-  variant?: 'line' | 'tonal'
+  variant?: 'underline' | 'tonal' | 'line'
 }
 export function Tabs(props: TabsProps) {
   const [local, rest] = splitProps(props, ['items', 'label', 'variant', 'class'])
@@ -28,13 +54,13 @@ export function Tabs(props: TabsProps) {
     <KTabs
       {...rest}
       class={cx('zx-tabs zx-solid', local.class)}
-      data-variant={local.variant ?? 'line'}
+      data-variant={local.variant === 'tonal' ? 'tonal' : 'underline'}
     >
       <KTabs.List class="zx-tabs__list" aria-label={local.label}>
         <For each={local.items}>
           {(item) => (
             <KTabs.Trigger class="zx-tabs__tab" value={item.id} disabled={item.disabled}>
-              {item.label}
+              <ItemLabel label={item.label} icon={item.icon} />
             </KTabs.Trigger>
           )}
         </For>
@@ -56,7 +82,7 @@ export interface AccordionItem {
   disabled?: boolean
 }
 export type AccordionProps = Omit<ComponentProps<typeof KAccordion<'div'>>, 'children'> & {
-  items: AccordionItem[]
+  items: readonly AccordionItem[]
 }
 export function Accordion(props: AccordionProps) {
   const [local, rest] = splitProps(props, ['items', 'class'])
@@ -67,7 +93,7 @@ export function Accordion(props: AccordionProps) {
           <KAccordion.Item class="zx-disclosure" value={item.id} disabled={item.disabled}>
             <KAccordion.Header class="zx-disclosure__heading">
               <KAccordion.Trigger class="zx-disclosure__trigger">
-                {item.title}
+                <span>{item.title}</span>
                 <Icon name="chevron" class="zx-disclosure__chevron" />
               </KAccordion.Trigger>
             </KAccordion.Header>
@@ -80,6 +106,8 @@ export function Accordion(props: AccordionProps) {
     </KAccordion>
   )
 }
+export const DisclosureGroup = Accordion
+
 export type DisclosureProps = Omit<ComponentProps<typeof KCollapsible<'div'>>, 'title'> & {
   title: JSX.Element
 }
@@ -87,10 +115,12 @@ export function Disclosure(props: DisclosureProps) {
   const [local, rest] = splitProps(props, ['title', 'class', 'children'])
   return (
     <KCollapsible {...rest} class={cx('zx-disclosure zx-solid', local.class)}>
-      <KCollapsible.Trigger as="button" class="zx-disclosure__trigger">
-        {local.title}
-        <Icon name="chevron" class="zx-disclosure__chevron" />
-      </KCollapsible.Trigger>
+      <h3 class="zx-disclosure__heading">
+        <KCollapsible.Trigger as="button" class="zx-disclosure__trigger">
+          <span>{local.title}</span>
+          <Icon name="chevron" class="zx-disclosure__chevron" />
+        </KCollapsible.Trigger>
+      </h3>
       <KCollapsible.Content class="zx-disclosure__panel">
         <div class="zx-disclosure__body">{local.children}</div>
       </KCollapsible.Content>
@@ -109,67 +139,97 @@ export interface BreadcrumbItem {
   id: string
   label: string
   href?: string
+  disabled?: boolean
+  icon?: JSX.Element
 }
-export function Breadcrumbs(props: { items: BreadcrumbItem[]; label?: string }) {
+export interface BreadcrumbsProps {
+  items: readonly BreadcrumbItem[]
+  label?: string
+  onAction?: (id: string) => void
+  class?: string
+}
+export function Breadcrumbs(props: BreadcrumbsProps) {
   return (
-    <nav aria-label={props.label ?? '面包屑'}>
-      <ol class="zx-breadcrumbs">
+    <nav aria-label={props.label ?? '面包屑导航'}>
+      <ol class={cx('zx-breadcrumbs', props.class)}>
         <For each={props.items}>
-          {(item, index) => (
-            <li class="zx-breadcrumbs__item">
-              <Show when={index() > 0}>
-                <span class="zx-breadcrumbs__separator" aria-hidden="true">
-                  /
-                </span>
-              </Show>
-              <Show
-                when={item.href && index() < props.items.length - 1}
-                fallback={
-                  <span aria-current={index() === props.items.length - 1 ? 'page' : undefined}>
-                    {item.label}
-                  </span>
-                }
-              >
-                <Link href={item.href}>{item.label}</Link>
-              </Show>
-            </li>
-          )}
+          {(item, index) => {
+            const last = () => index() === props.items.length - 1
+            const actionable = () => !last() && !item.disabled
+            const activate = () => props.onAction?.(item.id)
+            return (
+              <li class="zx-breadcrumbs__item">
+                <MatchSwitch
+                  fallback={
+                    <span
+                      aria-current={last() ? 'page' : undefined}
+                      aria-disabled={item.disabled || undefined}
+                    >
+                      <ItemLabel {...item} />
+                    </span>
+                  }
+                >
+                  <Match when={actionable() && item.href}>
+                    <Link href={item.href} onClick={activate}>
+                      <ItemLabel {...item} />
+                    </Link>
+                  </Match>
+                  <Match when={actionable() && props.onAction}>
+                    <button type="button" class="zx-link zx-breadcrumb-action" onClick={activate}>
+                      <ItemLabel {...item} />
+                    </button>
+                  </Match>
+                </MatchSwitch>
+                <Show when={!last()}>
+                  <Icon name="right" class="zx-breadcrumbs__separator" />
+                </Show>
+              </li>
+            )
+          }}
         </For>
       </ol>
     </nav>
   )
 }
-export interface PaginationProps {
-  page: number
-  total: number
-  onChange: (page: number) => void
+type PaginationTotal =
+  | { totalPages: number; total?: never }
+  | { totalPages?: never; /** @deprecated Use totalPages. */ total: number }
+
+export type PaginationProps = PaginationTotal & {
+  page?: number
+  defaultPage?: number
+  onPageChange?: (page: number) => void
+  disabled?: boolean
   label?: string
+  class?: string
+  /** @deprecated Use onPageChange. */
+  onChange?: (page: number) => void
 }
 export function Pagination(props: PaginationProps) {
-  const total = () => (Number.isFinite(props.total) ? Math.max(1, Math.floor(props.total)) : 1)
-  const page = () =>
-    Number.isFinite(props.page) ? Math.max(1, Math.min(total(), Math.floor(props.page))) : 1
-  const pages = () =>
-    [
-      ...new Set(
-        [1, page() - 1, page(), page() + 1, total()].filter((n) => n >= 1 && n <= total()),
-      ),
-    ].sort((a, b) => a - b)
+  const [value, setValue] = controllable(
+    () => props.page,
+    props.defaultPage ?? 1,
+    () => props.onPageChange ?? props.onChange,
+  )
+  const windowed = createMemo(() => paginationWindow(props.totalPages ?? props.total, value()))
+  const change = (next: number) => {
+    if (!props.disabled && next !== windowed().current) setValue(next)
+  }
   return (
-    <nav class="zx-pagination zx-solid" aria-label={props.label ?? '分页'}>
+    <nav class={cx('zx-pagination zx-solid', props.class)} aria-label={props.label ?? '分页导航'}>
       <button
         class="zx-pagination__button"
         type="button"
         aria-label="上一页"
-        disabled={page() <= 1}
-        onClick={() => props.onChange(page() - 1)}
+        disabled={props.disabled || windowed().current === 1}
+        onClick={() => change(windowed().current - 1)}
       >
-        ‹
+        <Icon name="left" />
       </button>
-      <For each={pages()}>
+      <For each={windowed().pages}>
         {(n, index) => (
-          <>
-            <Show when={index() > 0 && n - pages()[index() - 1] > 1}>
+          <span class="zx-pagination__part">
+            <Show when={index() > 0 && n - windowed().pages[index() - 1] > 1}>
               <span class="zx-pagination__ellipsis" aria-hidden="true">
                 …
               </span>
@@ -178,35 +238,48 @@ export function Pagination(props: PaginationProps) {
               class="zx-pagination__button"
               type="button"
               aria-label={`第 ${n} 页`}
-              aria-current={page() === n ? 'page' : undefined}
-              onClick={() => props.onChange(n)}
+              aria-current={windowed().current === n ? 'page' : undefined}
+              disabled={props.disabled}
+              onClick={() => change(n)}
             >
               {n}
             </button>
-          </>
+          </span>
         )}
       </For>
       <button
         class="zx-pagination__button"
         type="button"
         aria-label="下一页"
-        disabled={page() >= total()}
-        onClick={() => props.onChange(page() + 1)}
+        disabled={props.disabled || windowed().current === windowed().count}
+        onClick={() => change(windowed().current + 1)}
       >
-        ›
+        <Icon name="right" />
       </button>
     </nav>
   )
 }
 
-export interface ModalProps extends ComponentProps<typeof KDialog> {
+export interface OverlayControls {
+  close: () => void
+}
+export interface ModalProps extends Omit<ComponentProps<typeof KDialog>, 'children'> {
   trigger?: JSX.Element
-  title: string
+  title: JSX.Element
   description?: string
   class?: string
   surface?: 'modal' | 'drawer' | 'sheet'
+  closeLabel?: string
+  isDismissable?: boolean
+  children?: JSX.Element | ((controls: OverlayControls) => JSX.Element)
 }
-export function Modal(props: ModalProps) {
+function DialogSurface(
+  props: ModalProps & {
+    role?: 'alertdialog'
+    blockEscape?: boolean
+    onOpenAutoFocus?: (event: Event) => void
+  },
+) {
   const [local, rest] = splitProps(props, [
     'trigger',
     'title',
@@ -214,12 +287,26 @@ export function Modal(props: ModalProps) {
     'class',
     'surface',
     'children',
+    'closeLabel',
+    'isDismissable',
+    'role',
+    'blockEscape',
+    'onOpenAutoFocus',
+    'open',
+    'defaultOpen',
+    'onOpenChange',
   ])
+  const [open, setOpen] = controllable(
+    () => local.open,
+    local.defaultOpen ?? false,
+    () => local.onOpenChange,
+  )
+  const close = () => setOpen(false)
   const theme = portalTheme()
   const [content, setContent] = createSignal<HTMLElement>()
   return (
     <span ref={theme.ref} style={{ display: 'contents' }}>
-      <KDialog {...rest}>
+      <KDialog {...rest} open={open()} onOpenChange={setOpen}>
         <Show when={local.trigger}>
           <KDialog.Trigger class="zx-button" data-variant="outline" data-size="md">
             {local.trigger}
@@ -233,21 +320,38 @@ export function Modal(props: ModalProps) {
               class={cx('zx-modal zx-solid', local.class)}
               data-surface={local.surface ?? 'modal'}
               {...theme.attributes()}
+              role={local.role ?? 'dialog'}
+              onOpenAutoFocus={local.onOpenAutoFocus}
+              onPointerDownOutside={(event) => {
+                if (local.isDismissable === false) event.preventDefault()
+              }}
+              onEscapeKeyDown={(event) => {
+                if (local.blockEscape) event.preventDefault()
+              }}
             >
               <FloatingPortalMount.Provider value={content}>
                 <div class="zx-dialog">
-                  <div class="zx-dialog__header">
+                  <header class="zx-dialog__header">
                     <KDialog.Title class="zx-dialog__title">{local.title}</KDialog.Title>
-                    <KDialog.CloseButton class="zx-overlay-close" aria-label="关闭">
-                      <Icon name="close" />
-                    </KDialog.CloseButton>
-                  </div>
+                    <Show when={local.role !== 'alertdialog'}>
+                      <KDialog.CloseButton
+                        class="zx-overlay-close"
+                        aria-label={local.closeLabel ?? '关闭'}
+                      >
+                        <Icon name="close" />
+                      </KDialog.CloseButton>
+                    </Show>
+                  </header>
                   <Show when={local.description}>
                     <KDialog.Description class="zx-dialog__description">
                       {local.description}
                     </KDialog.Description>
                   </Show>
-                  <div class="zx-dialog__body">{local.children}</div>
+                  <div class="zx-dialog__body">
+                    {typeof local.children === 'function'
+                      ? local.children({ close })
+                      : local.children}
+                  </div>
                 </div>
               </FloatingPortalMount.Provider>
             </KDialog.Content>
@@ -257,11 +361,123 @@ export function Modal(props: ModalProps) {
     </span>
   )
 }
+export function Modal(props: ModalProps) {
+  return <DialogSurface {...props} />
+}
 export function Drawer(props: ModalProps) {
-  return <Modal {...props} surface="drawer" />
+  return <DialogSurface {...props} surface="drawer" />
 }
 export function Sheet(props: ModalProps) {
-  return <Modal {...props} surface="sheet" />
+  return <DialogSurface {...props} surface="sheet" />
+}
+
+export interface AlertDialogProps extends Omit<
+  ModalProps,
+  'children' | 'surface' | 'modal' | 'isDismissable' | 'closeLabel'
+> {
+  children?: JSX.Element
+  confirmLabel?: string
+  cancelLabel?: string
+  destructive?: boolean
+  onConfirm: () => void | Promise<void>
+}
+
+export function AlertDialog(props: AlertDialogProps) {
+  const [local, rest] = splitProps(props, [
+    'confirmLabel',
+    'cancelLabel',
+    'destructive',
+    'onConfirm',
+    'children',
+    'open',
+    'defaultOpen',
+    'onOpenChange',
+  ])
+  const [open, setOpen] = controllable(
+    () => local.open,
+    local.defaultOpen ?? false,
+    () => local.onOpenChange,
+  )
+  const [pending, setPending] = createSignal(false)
+  const [error, setError] = createSignal<string>()
+  let session = 0
+  createComputed(() => {
+    // Follow the actual visibility, including parent-driven controlled changes.
+    open()
+    session++
+    setPending(false)
+    setError(undefined)
+  })
+  let cancel: HTMLButtonElement | undefined
+  return (
+    <DialogSurface
+      {...rest}
+      role="alertdialog"
+      isDismissable={false}
+      open={open()}
+      onOpenChange={setOpen}
+      blockEscape={pending()}
+      onOpenAutoFocus={(event) => {
+        if (cancel) {
+          cancel.focus()
+          event.preventDefault()
+        }
+      }}
+    >
+      {({ close }: OverlayControls) => (
+        <>
+          {local.children}
+          <Show when={error()}>
+            <p class="zx-dialog__error" role="alert">
+              {error()}
+            </p>
+          </Show>
+          <footer class="zx-dialog__actions">
+            <button
+              ref={(element) => {
+                cancel = element
+              }}
+              type="button"
+              class="zx-overlay-action"
+              disabled={pending()}
+              onClick={close}
+            >
+              {local.cancelLabel ?? '取消'}
+            </button>
+            <button
+              type="button"
+              class="zx-overlay-action"
+              data-variant={local.destructive ? 'danger' : 'solid'}
+              aria-busy={pending() || undefined}
+              disabled={pending()}
+              onClick={async () => {
+                if (pending()) return
+                const active = session
+                setPending(true)
+                setError(undefined)
+                try {
+                  await local.onConfirm()
+                  if (active === session) close()
+                } catch (cause) {
+                  if (active === session) {
+                    setError(
+                      cause instanceof Error && cause.message
+                        ? cause.message
+                        : '操作未完成，请重试。',
+                    )
+                  }
+                } finally {
+                  if (active === session) setPending(false)
+                }
+              }}
+            >
+              {pending() ? '处理中…' : (local.confirmLabel ?? '确认')}
+            </button>
+          </footer>
+        </>
+      )}
+    </DialogSurface>
+  )
 }
 
 export type PopoverProps = ComponentProps<typeof KPopover> & {

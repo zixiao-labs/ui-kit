@@ -345,7 +345,7 @@ main {
   color: var(--zx-muted);
   font-size: 12px;
 }
-.compact-select .zx-label {
+.compact-select :is(.zx-label, .zx-picker-label) {
   color: var(--zx-muted);
   font-size: 12px;
   font-weight: 400;
@@ -441,12 +441,12 @@ main {
 .theme-panel .zx-field {
   font-size: 13px;
 }
-.theme-panel .zx-label {
+.theme-panel :is(.zx-label, .zx-picker-label) {
   font-size: 12px;
   line-height: 20px;
   font-weight: 500;
 }
-.theme-panel .zx-input {
+.theme-panel :is(.zx-input, .zx-picker-control) {
   font-size: 13px;
 }
 .style-note {

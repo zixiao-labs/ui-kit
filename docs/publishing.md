@@ -1,6 +1,6 @@
 # CI 与 npm 发布
 
-当前唯一公开发布目标是 **`@zixiao-labs/ui-kits-react`**，首个版本预设为 `0.1.0`。许可证为 MIT，版权署名为 **Zixiao Laboratories**。Solid、shared、两个 demo 与 workspace 根包继续保持 `private: true`；不使用递归发布。
+当前唯一公开发布目标是 **`@zixiao-labs/ui-kits-react`**。许可证为 MIT，版权署名为 **Zixiao Laboratories**。Solid、Vue、shared、各 demo 与 workspace 根包继续保持 `private: true`；不使用递归发布。
 
 本次配置不等于已经发布。推送普通提交或合并 PR 不会发布 npm 包，只有推送 `react-v<package.json 中的版本>` 标签才会触发自动发布。创建 GitHub Release 时若同时新建匹配标签，也可能产生该 push 事件；不要把它当作只保存发布说明的操作。
 

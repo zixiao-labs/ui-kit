@@ -36,25 +36,27 @@ export function Example() {
 
 ### 不是 React API 的机械复制
 
-| 场景                               | Solid API                                                                                     |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| DOM 属性                           | `class`、`for`，不使用 `className`、`htmlFor`                                                 |
-| 状态                               | `createSignal`；不要解构 props 或提前读取响应式属性                                           |
-| 原生 Input / TextArea              | `value`、`onInput(event)`；Solid 原生输入不使用 React 的 `defaultValue`                       |
-| TextField / SearchField / InputOTP | `value` / `defaultValue`、`onChange(string)`                                                  |
-| Checkbox / Switch                  | `checked` / `defaultChecked`、`onChange(boolean)`、`disabled`                                 |
-| ToggleButton                       | `pressed` / `defaultPressed`、`onChange(boolean)`                                             |
-| NumberField                        | `rawValue` / `onRawValueChange(number)`；`value` / `onChange(string)`用于格式化文本           |
-| Select / ComboBox                  | `options: { id, label, disabled? }[]`、`value` / `defaultValue` 为 ID、`onChange(id \| null)` |
-| Tabs                               | `items: { id, label, content, disabled? }[]`、`value` / `defaultValue`、`onChange(string)`    |
-| Accordion                          | `items: { id, title, content, disabled? }[]`、`value` / `defaultValue` 为 ID 数组             |
-| 浮层                               | `open` / `defaultOpen`、`onOpenChange`；`trigger` 是文字或非交互 JSX 内容，不传嵌套 Button    |
-| Toast                              | 将 `ToastProvider` 放在主题作用域内，子组件调用 `useToast()`；消息保留至用户关闭              |
-| FieldError                         | 独立的条件反馈，显式传入 `invalid`；不是 React Aria 上下文插槽                                |
+| 场景                               | Solid API                                                                                                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| DOM 属性                           | `class`、`for`，不使用 `className`、`htmlFor`                                                                           |
+| 状态                               | `createSignal`；不要解构 props 或提前读取响应式属性                                                                     |
+| 原生 Input / TextArea              | `value`、`onInput(event)`；Solid 原生输入不使用 React 的 `defaultValue`                                                 |
+| TextField / SearchField / InputOTP | `value` / `defaultValue`、`onChange(string)`                                                                            |
+| Checkbox / Switch                  | `checked` / `defaultChecked`、`onChange(boolean)`、`disabled`                                                           |
+| ToggleButton                       | `pressed` / `defaultPressed`、`onChange(boolean)`                                                                       |
+| NumberField                        | `rawValue` / `onRawValueChange(number)`；`value` / `onChange(string)`用于格式化文本                                     |
+| Select / ComboBox                  | `items: { id, label, icon?, disabled? }[]`、`value` / `defaultValue` 为 ID、`onChange(id \| null)`；原 `options` 仍可用 |
+| Tabs                               | `items: { id, label, content, disabled? }[]`、`value` / `defaultValue`、`onChange(string)`                              |
+| Accordion                          | `items: { id, title, content, disabled? }[]`、`value` / `defaultValue` 为 ID 数组                                       |
+| 浮层                               | `open` / `defaultOpen`、`onOpenChange`；`trigger` 是文字或非交互 JSX 内容，不传嵌套 Button                              |
+| Toast                              | 将 `ToastProvider` 放在主题作用域内，子组件调用 `useToast()`；消息保留至用户关闭                                        |
+| FieldError                         | 独立的条件反馈，显式传入 `invalid`；不是 React Aria 上下文插槽                                                          |
+| CheckboxGroup                      | `value` / `defaultValue` 和 `onChange` 使用 ID 数组；组的 `name` 用于原生表单提交                                       |
+| Pagination                         | `totalPages`、`page` / `defaultPage`、`onPageChange`、`disabled`；兼容原 `total` / `onChange`                           |
 
 `Input`、`TextArea`、`Label` 为原生低层组件，自行关联 `id`、`for`、`aria-describedby`。`TextField` 为高层组件，自动关联标签和反馈；`multiline` 使用同一上下文的多行输入。`required` 等原生约束负责提交时验证；`validationState="invalid"` 与 `errorMessage` 用于应用提供的验证状态。
 
-`Slider` 当前为单值原生 range，不提供多滑块或纵向模式。`Table` / `TableHeader` / `TableBody` / `Row` / `Column` / `Cell` 保留原生表格语义，不提供 React Aria 数据网格的排序、选择或编辑行为。`Toolbar` 是相关操作组，不宣称实现完整工具栏方向键导航。
+`Slider` 支持数字或数字数组、`orientation`、`minValue` / `maxValue` 和各滑块的 `thumbLabels`，保留 `min` / `max` 别名。`AlertDialog` 在异步确认期间阻止重复提交和 Escape；失败时保留弹窗并公布错误。`Table` / `TableHeader` / `TableBody` / `Row` / `Column` / `Cell` 保留原生表格语义，不提供 React Aria 数据网格的排序、选择或编辑行为。`Toolbar` 是相关操作组，不宣称实现完整工具栏方向键导航。
 
 `Card variant="command-palette"` 复用 React 的[命令面板样式约定](../react/docs/components.md#cardide-命令面板)，Solid JSX 使用 `class` 绑定样式类。搜索、命令执行和快捷键由应用负责，工作台的 Card 页面提供可运行和可复制的示例。
 
@@ -62,16 +64,16 @@ export function Example() {
 
 - 按钮：Button、ButtonGroup、CloseButton、ToggleButton、ToggleButtonGroup / ToggleButtonGroupItem
 - 展示：Surface、Card、Badge、Chip、Avatar、AvatarGroup、Table 及其语义子组件、Typography、Kbd
-- 表单：Input、TextArea、TextField、SearchField、NumberField、InputOTP、InputGroup、Label、Description、ErrorMessage、FieldError、Form、Fieldset、Checkbox、RadioGroup / Radio、Switch、Slider
+- 表单：Input、TextArea、TextField、SearchField、NumberField、InputOTP、InputGroup、Label、Description、ErrorMessage、FieldError、Form、Fieldset、Checkbox、CheckboxGroup、RadioGroup / Radio、Switch、Slider
 - 反馈：Alert、ProgressBar、ProgressCircle、Meter、Spinner、Skeleton、ToastProvider / useToast
-- 导航：Tabs、Accordion、Disclosure、Breadcrumbs、Pagination、Link
-- 浮层：Modal、Drawer、Sheet、Popover、Tooltip、Dropdown
+- 导航：Tabs、Accordion / DisclosureGroup、Disclosure、Breadcrumbs、Pagination、Link
+- 浮层：Modal、AlertDialog、Drawer、Sheet、Popover、Tooltip、Dropdown
 - 集合：Select、ComboBox、ListBox、TagGroup
 - 工具：Separator、Toolbar、ScrollShadow；可选 PatternBackground、主题生成函数
 
-Demo 有 **49 个可操作目录条目**，部分条目组合展示同一组件族。目录数量不等于导出数量，也不代表与 React 的 74 条目录完全对齐。
+Demo 有 **52 个可操作目录条目**，部分条目组合展示同一组件族。目录数量不等于导出数量，也不代表与 React 的 74 条目录完全对齐。
 
-**尚未移植**：CheckboxGroup、DisclosureGroup、AlertDialog、Autocomplete、日期 / 时间选择器、颜色选择器、I18nProvider，以及 GPU 阴影、倾斜、背光与第三方液态玻璃增强入口。不会用空壳或静态预览冒充这些能力。
+`I18nProvider` 由 Kobalte 提供，不复刻 React Aria 的上下文。**尚未移植**：Autocomplete、日期 / 时间选择器、颜色选择器，以及 GPU 阴影、倾斜、背光与第三方液态玻璃增强入口。
 
 ## 样式、主题与纹样
 
