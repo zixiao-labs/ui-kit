@@ -78,8 +78,11 @@ pnpm --filter @zixiao-labs/ui-kits-react exec vgpu check src/shadow.wgsl
 ### 背光
 
 - 上方细檐线、下方较宽漫反射，不循环呼吸、不做彩虹边框。
+- `Button` 的暖光沿下缘向两端淡出，悬停时略亮，按下时收弱。仅非玻璃的 `outline` 按钮在背光层上叠加冷蓝底色，其他变体和玻璃保留原有材质。
 - 只在当前作用域为深色时点亮。新建 `data-zx-style` 边界会重置为浅色，内外互不污染。
 - 可在具体主题作用域覆盖 `--zx-effect-backlight-color`；`--zx-effect-backlight-opacity` 的浅色默认值为 0，深色为 0.85。
+
+![Clean 深色主题下同一枚 outline 按钮的背光对比：左侧为原版，右侧为优化后](screenshots/button-backlight.png)
 
 ### 玻璃
 

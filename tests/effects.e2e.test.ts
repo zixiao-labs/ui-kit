@@ -781,6 +781,30 @@ test('keeps backlight local to dark scopes across all styles and glass maps corr
   await expect.poll(() => sample().getAttribute('data-zx-glass-renderer')).toBe(null)
 })
 
+test('dark outline buttons keep a cool face and cast warm light below the lower edge', async () => {
+  await open('Button')
+  await lab('Button').getByRole('checkbox', { name: '深色背光' }).check()
+  const light = sample().locator('.zx-effect-backlight')
+  expect(await light.evaluate((node) => getComputedStyle(node).opacity)).toBe('0')
+  await chooseDemoSelect(page, '效果样本明暗', 'dark')
+
+  const stage = page.locator('.effects-stage')
+  const image = PNG.sync.read(await stage.screenshot({ animations: 'disabled' }))
+  const bounds = await sample().boundingBox()
+  const origin = await stage.boundingBox()
+  const x = Math.round(bounds!.x - origin!.x + bounds!.width / 2)
+  const top = Math.round(bounds!.y - origin!.y)
+  const bottom = top + bounds!.height
+  // Sample above the label and outside the button, away from antialiased edges.
+  const warmth = (y: number) => {
+    const offset = (y * image.width + x) * 4
+    return image.data[offset]! - image.data[offset + 2]!
+  }
+  expect(warmth(top + 8)).toBeLessThan(-15)
+  expect(warmth(bottom + 4)).toBeGreaterThan(30)
+  expect(warmth(bottom + 4)).toBeGreaterThan(warmth(bottom + 20))
+})
+
 test('glass buttons retain native focus, disabled/loading and clipboard behavior', async () => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await open('Button')
