@@ -766,13 +766,73 @@
 /* Roofline and plinth lighting, not a glowing face or animated rainbow border. */
 [data-zx-effects] > .zx-effect-backlight {
   z-index: -1;
-  inset: 0;
   opacity: var(--zx-effect-backlight-opacity);
+}
+.zx-surface > .zx-effect-backlight {
+  inset: 0;
   border-block: 1px solid var(--zx-effect-backlight-color);
   box-shadow:
     0 -3px 12px -5px var(--zx-effect-backlight-color),
     0 10px 24px -10px var(--zx-effect-backlight-color),
     inset 0 -8px 16px -14px var(--zx-effect-backlight-color);
+}
+
+/* Keep the night tint on the light layer, so it fades out with the local theme.
+   Only outline buttons need a backing; preserve glass, ghost and filled faces. */
+.zx-button > .zx-effect-backlight {
+  inset: calc(-1 * var(--zx-border-width));
+  color: var(--zx-effect-backlight-color);
+  --_zx-backlight-core: color-mix(in srgb, currentColor, white 55%);
+  box-shadow:
+    0 -3px 9px -6px,
+    0 5px 9px -6px,
+    0 9px 18px -6px rgb(2 8 18 / 84%);
+}
+.zx-button[data-variant='outline']:not([data-zx-glass]) > .zx-effect-backlight {
+  border: var(--zx-border-width) solid color-mix(in srgb, var(--zx-control-border), #365884 48%);
+  background: linear-gradient(175deg, rgb(36 72 122 / 58%), rgb(0 16 36 / 65%) 68%)
+    var(--zx-surface);
+}
+
+/* Taper the warm rim into cool corners, with a little reflected light inside the foot. */
+.zx-button > .zx-effect-backlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  mask-image: linear-gradient(90deg, transparent 3%, black 32% 70%, transparent 97%);
+  background: radial-gradient(ellipse 46% 40% at 62% 115%, currentColor, transparent);
+  box-shadow:
+    inset 0 1px,
+    inset 0 4px 7px -4px,
+    inset 0 -1px var(--_zx-backlight-core);
+}
+
+/* The short light source casts onto the surface below, not around the silhouette. */
+.zx-button > .zx-effect-backlight::after {
+  content: '';
+  position: absolute;
+  inset: auto 19% 0;
+  height: 1px;
+  border-radius: 50%;
+  box-shadow:
+    0 1px 2px 1px var(--_zx-backlight-core),
+    0 3px 6px 1px,
+    0 8px 13px 2px,
+    0 15px 26px 2px;
+  filter: saturate(1.7);
+  opacity: 0.82;
+}
+.zx-button:hover > .zx-effect-backlight::after {
+  opacity: 1;
+}
+.zx-button:active > .zx-effect-backlight::after {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .zx-button > .zx-effect-backlight::after {
+    transition: opacity var(--zx-motion-duration-short) var(--zx-motion-easing);
+  }
 }
 
 .zx-button[data-zx-effects]:disabled {
